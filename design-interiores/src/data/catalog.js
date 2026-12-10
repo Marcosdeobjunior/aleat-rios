@@ -66,6 +66,14 @@ export const CATALOG = [
   item('cadeiraesc', 'escritorio', 'Cadeira de escritório', 'officechair', 0.6, 0.6, 1.1, 950, '#2f2f2f'),
   item('arquivo', 'escritorio', 'Gaveteiro', 'cabinet', 0.4, 0.5, 0.65, 400, '#d9d2c5'),
   item('nicho', 'escritorio', 'Prateleira de parede', 'shelf', 1.0, 0.25, 0.3, 180, '#a27d58', { elev: 1.4 }),
+  item('mesapc', 'escritorio', 'Mesa de PC / gamer', 'table', 1.36, 0.6, 0.75, 700, '#2f2f2f'),
+  item('cadeiragamer', 'escritorio', 'Cadeira gamer', 'officechair', 0.7, 0.7, 1.3, 1300, '#2f2f2f'),
+  item('gabinetepc', 'escritorio', 'Gabinete do PC', 'pc', 0.21, 0.45, 0.46, 400, '#1d1d1f'),
+  item('monitor24', 'escritorio', 'Monitor 24"', 'monitor', 0.54, 0.19, 0.42, 800, '#1d1d1f', { elev: 0.75 }),
+  item('monitor27', 'escritorio', 'Monitor 27"', 'monitor', 0.61, 0.22, 0.46, 1200, '#1d1d1f', { elev: 0.75 }),
+  item('monitor34uw', 'escritorio', 'Monitor ultrawide 34" curvo', 'monitorc', 0.81, 0.25, 0.46, 2200, '#1d1d1f', { elev: 0.75 }),
+  item('odysseyg5_27', 'escritorio', 'Samsung Odyssey G5 27" (curvo)', 'monitorc', 0.617, 0.273, 0.477, 1500, '#1d1d1f', { elev: 0.75 }),
+  item('notebook', 'escritorio', 'Notebook aberto', 'laptop', 0.36, 0.25, 0.24, 3500, '#9aa0a6', { elev: 0.75 }),
 
   // Decoração
   item('planta', 'decoracao', 'Planta em vaso', 'plant', 0.5, 0.5, 1.2, 180, '#5f8a5a'),
@@ -99,3 +107,16 @@ export const PALETTES = [
   { name: 'Clássico', floor: '#7a5a3f', wall: '#e8dfd0', accent: ['#5b3a29', '#a88b5f', '#38506b', '#efe7d8'] },
   { name: 'Praia', floor: '#e8e1d3', wall: '#fbfaf6', accent: ['#7fa7b5', '#d6c6a5', '#ffffff', '#5f8a5a'] },
 ];
+
+// Tipos de forma que o usuário pode escolher ao criar um móvel próprio.
+export const SHAPES = [
+  ['cabinet', 'Armário / caixa'], ['table', 'Mesa'], ['tableL', 'Mesa em L'], ['roundtable', 'Mesa redonda'],
+  ['chair', 'Cadeira'], ['officechair', 'Cadeira de escritório'], ['stool', 'Banqueta / puff'],
+  ['sofa', 'Sofá'], ['sofaL', 'Sofá de canto'], ['armchair', 'Poltrona'], ['bed', 'Cama'],
+  ['wardrobe', 'Guarda-roupa'], ['shelf', 'Estante / prateleira'], ['counter', 'Balcão com pia'],
+  ['monitor', 'Monitor reto'], ['monitorc', 'Monitor curvo'], ['tv', 'TV'], ['laptop', 'Notebook'], ['pc', 'Gabinete de PC'],
+  ['fridge', 'Geladeira'], ['stove', 'Fogão'], ['lamp', 'Luminária de chão'], ['pendant', 'Pendente'],
+  ['plant', 'Planta'], ['rug', 'Tapete'], ['frame', 'Quadro / espelho'], ['curtain', 'Cortina'], ['panel', 'Painel'],
+  ['toilet', 'Vaso sanitário'], ['shower', 'Box'], ['bathtub', 'Banheira'],
+];
+export const SHAPE_IDS = new Set(SHAPES.map(([id]) => id));

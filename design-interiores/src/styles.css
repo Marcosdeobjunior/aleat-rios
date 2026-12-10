@@ -190,6 +190,13 @@ dialog table { border-collapse: collapse; width: 100%; }
 dialog td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 dialog td:first-child { font-weight: 600; white-space: nowrap; }
 dialog form { margin-top: 14px; text-align: right; }
+#askDlg { width: min(400px, 92vw); }
+#askDlg form { margin: 0; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+#askDlg h2 { margin: 0; font-size: 18px; }
+#askDlg .hint { margin: 0; font-size: 13px; }
+.dlg-btns { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { background: #a9552f; border-color: #a9552f; }
 
 .toast {
   position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
@@ -213,3 +220,16 @@ dialog form { margin-top: 14px; text-align: right; }
   body { grid-template-columns: 240px 1fr 260px; }
   .brand h1 em { display: none; }
 }
+
+/* meus móveis */
+#mineDlg { width: min(460px, 94vw); }
+#mineForm { margin: 0; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+#mineForm .grid3 { margin: 0; }
+#mineDlg h2 { margin: 0; font-size: 18px; }
+#mineDlg .hint { margin: 0; }
+button.ghost { background: transparent; border-style: dashed; color: var(--accent); margin-top: 2px; }
+.cat-item .acts { display: none; gap: 2px; }
+.cat-item:hover .acts { display: inline-flex; }
+.cat-item .acts span { padding: 0 4px; color: var(--muted); border-radius: 4px; }
+.cat-item .acts span:hover { color: var(--ink); background: #f1ede6; }
+.cat-group.mine summary { color: var(--accent); }

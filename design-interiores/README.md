@@ -5,7 +5,9 @@ Sistema de design de interiores que roda no navegador. Ele junta três coisas: a
 ## O que faz
 
 - **Ambientes:** o projeto pode ter vários cômodos retangulares. Cada um tem largura, comprimento e pé-direito, além de cor de piso e de parede. Dá para duplicar, renomear e excluir cômodos.
-- **Catálogo com cerca de 60 itens** em 7 categorias: sala, quarto, cozinha e jantar, banheiro, escritório, decoração, e portas e janelas. As medidas são as usuais no Brasil. Você pode adicionar um item com um clique (ele vai para um espaço livre) ou arrastá-lo para a planta.
+- **Catálogo com cerca de 65 itens** em 7 categorias: sala, quarto, cozinha e jantar, banheiro, escritório, decoração, e portas e janelas. As medidas são as usuais no Brasil. Você pode adicionar um item com um clique (ele vai para um espaço livre) ou arrastá-lo para a planta.
+- **Meus móveis:** cadastre os móveis que você já tem ou quer comprar, com medidas reais (largura, profundidade, altura e altura do chão), tipo de desenho, cor, preço e link. Também dá para salvar em "Meus móveis" qualquer item que você editou. Eles ficam no topo do catálogo e vão junto no arquivo `.json`.
+- **Itens de escritório e setup:** mesa de PC, cadeira gamer, gabinete, monitores de 24", 27" e 34" ultrawide, notebook e o Samsung Odyssey G5 27" curvo (61,7 × 27,3 × 47,7 cm com pé, conforme a ficha da Samsung). Monitores e notebook já vêm a 75 cm do chão, em cima da mesa.
 - **Planta 2D:** cada móvel tem um símbolo visto de cima. Dá para arrastar, girar (de 15 em 15° ou livre), duplicar e excluir. A planta tem zoom e pan, ímã de 5 cm e ímã de parede. Ao selecionar um móvel, aparecem as distâncias até as paredes em cm.
 - **Portas e janelas** grudam na parede mais próxima e abrem o vão no 3D. A porta mostra o arco de abertura, e o lado da dobradiça pode ser invertido.
 - **Alertas:** o contorno fica vermelho quando um móvel sai do ambiente, encosta em outro (a altura também conta, então um armário aéreo sobre o balcão não gera alerta), bloqueia a abertura de uma porta ou passa do pé-direito.

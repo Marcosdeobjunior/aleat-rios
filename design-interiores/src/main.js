@@ -1,8 +1,8 @@
 // Interface: liga catálogo, planta 2D, 3D, propriedades e orçamento.
-import { CATALOG, CATEGORIES, FLOOR_SWATCHES, WALL_SWATCHES, PALETTES } from './data/catalog.js';
+import { CATALOG, CATEGORIES, FLOOR_SWATCHES, WALL_SWATCHES, PALETTES, SHAPES } from './data/catalog.js';
 import {
   createProject, createRoom, createItem, checkRoom, resnapOpenings, snapOpening, projectBudget, budgetCSV,
-  serialize, deserialize, floorArea, wallArea, fmtNum, fmtBRL, uid, STATUS, findFreeSpot,
+  serialize, deserialize, floorArea, wallArea, fmtNum, fmtBRL, uid, STATUS, findFreeSpot, makeCustom,
 } from './model.js';
 import { loadProject, saveProject } from './storage.js';
 import { Plan2D } from './plan2d.js';
@@ -80,15 +80,17 @@ function doRedo() { if (!redo.length) return toast('Nada para refazer'); undo.pu
 function renderAll() {
   issues = checkRoom(room());
   $('projName').value = project.name;
-  renderRooms(); fillRoomForm(); renderBudget(); refreshSelection(); renderStatus();
+  renderRooms(); fillRoomForm(); renderBudget(); renderCatalog(); refreshSelection(); renderStatus();
   plan.draw(); schedule3d();
 }
 
 // ---------- Itens ----------
 const isRug = (it) => it.shape === 'rug';
-function addItem(catId, x, y) {
+// Aceita id do catálogo, id de "Meus móveis" ou um modelo.
+function addItem(src, x, y) {
   const r = room();
-  const it = createItem(catId, r, x, y);
+  if (typeof src === 'string') src = (project.custom || []).find((c) => c.id === src) || src;
+  const it = createItem(src, r, x, y);
   if (x == null && !it.opening && !isRug(it)) { // procura um espaço livre
     const spot = findFreeSpot(r, it);
     if (spot) [it.x, it.y] = spot; else toast('Sem espaço livre: o item ficou no centro');
@@ -148,16 +150,16 @@ function renderRooms() {
     const del = el('button', { textContent: '✕', title: 'Excluir ambiente' });
     li.append(dup, del);
     li.onclick = (e) => { if (e.target === dup || e.target === del) return; switchRoom(r.id); };
-    li.ondblclick = () => { const n = prompt('Nome do ambiente', r.name); if (n && n.trim()) { r.name = n.trim(); changed(true); } };
+    li.ondblclick = async () => { const n = await ask('Renomear ambiente', '', r.name); if (n && n.trim()) { r.name = n.trim(); changed(true); } };
     dup.onclick = () => {
       const c = deserialize({ rooms: [JSON.parse(JSON.stringify(r))] }).rooms[0];
       c.id = uid('r'); c.name = `${r.name} (cópia)`;
       c.items.forEach((i) => { i.id = uid('i'); }); c.extras.forEach((x) => { x.id = uid('e'); });
       project.rooms.push(c); switchRoom(c.id); changed(true);
     };
-    del.onclick = () => {
+    del.onclick = async () => {
       if (project.rooms.length === 1) return toast('O projeto precisa de pelo menos um ambiente');
-      if (!confirm(`Excluir "${r.name}" e todos os itens dele?`)) return;
+      if (!(await ask(`Excluir "${r.name}"?`, 'Todos os itens deste ambiente serão apagados. Dá para desfazer com Ctrl+Z.'))) return;
       project.rooms = project.rooms.filter((x) => x !== r);
       if (project.activeRoom === r.id) switchRoom(project.rooms[0].id);
       changed(true);
@@ -174,8 +176,8 @@ function switchRoom(id) {
   saveProject(project);
 }
 
-$('btnAddRoom').onclick = () => {
-  const n = prompt('Nome do novo ambiente', `Ambiente ${project.rooms.length + 1}`);
+$('btnAddRoom').onclick = async () => {
+  const n = await ask('Novo ambiente', 'Nome do cômodo', `Ambiente ${project.rooms.length + 1}`);
   if (n == null) return;
   const r = createRoom(n.trim() || 'Ambiente', 3.5, 3);
   const cur = room(); r.floorColor = cur.floorColor; r.wallColor = cur.wallColor;
@@ -238,25 +240,87 @@ function renderCatalog() {
   const q = $('catSearch').value.trim().toLowerCase();
   const box = $('catalogList');
   box.replaceChildren();
+  const mine = (project.custom || []).filter((c) => !q || c.name.toLowerCase().includes(q));
+  if (mine.length || !q) {
+    const det = el('details', { className: 'cat-group mine', open: true }, el('summary', { textContent: `Meus móveis (${mine.length})` }));
+    if (!mine.length) det.append(el('p', { className: 'hint', textContent: 'Cadastre seus móveis com as medidas reais em "+ Meu móvel" ou salve um item editado.' }));
+    for (const c of mine) det.append(catButton(c, true));
+    box.append(det);
+  }
   for (const cat of CATEGORIES) {
     const items = CATALOG.filter((c) => c.cat === cat.id && (!q || c.name.toLowerCase().includes(q)));
     if (!items.length) continue;
     const det = el('details', { className: 'cat-group', open: !!q || cat.id === 'sala' },
       el('summary', { textContent: `${cat.name} (${items.length})` }));
-    for (const c of items) {
-      const sw = el('span', { className: 'sw' }); sw.style.background = c.color;
-      const b = el('button', { className: 'cat-item', draggable: true, title: `${c.name} — ${fmtBRL(c.price)}` },
-        sw, el('span', { className: 'nm', textContent: c.name }),
-        el('span', { className: 'dim', textContent: `${Math.round(c.w * 100)}×${Math.round(c.d * 100)}` }));
-      b.onclick = () => addItem(c.id);
-      b.ondragstart = (e) => { e.dataTransfer.setData('text/catalog', c.id); e.dataTransfer.effectAllowed = 'copy'; };
-      det.append(b);
-    }
+    for (const c of items) det.append(catButton(c, false));
     box.append(det);
   }
   if (!box.children.length) box.append(el('p', { className: 'hint', textContent: 'Nada encontrado.' }));
 }
 $('catSearch').addEventListener('input', renderCatalog);
+
+function catButton(c, mine) {
+  const sw = el('span', { className: 'sw' }); sw.style.background = c.color;
+  const b = el('div', { className: 'cat-item', draggable: true, tabIndex: 0, role: 'button', title: `${c.name} — ${fmtBRL(c.price || 0)}` },
+    sw, el('span', { className: 'nm', textContent: c.name }),
+    el('span', { className: 'dim', textContent: `${Math.round(c.w * 100)}×${Math.round(c.d * 100)}` }));
+  if (mine) {
+    const ed = el('span', { textContent: '✎', title: 'Editar' }), rm = el('span', { textContent: '✕', title: 'Remover de Meus móveis' });
+    ed.onclick = (e) => { e.stopPropagation(); openMine(c); };
+    rm.onclick = async (e) => {
+      e.stopPropagation();
+      if (!(await ask(`Remover "${c.name}" de Meus móveis?`, 'Os itens já colocados nos ambientes continuam lá.'))) return;
+      project.custom = project.custom.filter((x) => x !== c); changed(true); renderCatalog();
+    };
+    b.append(el('span', { className: 'acts' }, ed, rm));
+  }
+  b.onclick = () => addItem(c.id);
+  b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addItem(c.id); } };
+  b.ondragstart = (e) => { e.dataTransfer.setData('text/catalog', c.id); e.dataTransfer.effectAllowed = 'copy'; };
+  return b;
+}
+
+// ---------- Meus móveis ----------
+for (const [id, label] of SHAPES) $('mShape').append(el('option', { value: id, textContent: label }));
+let mineEditing = null;
+function openMine(tpl) {
+  mineEditing = tpl && tpl.custom ? tpl : null;
+  const t = tpl || { name: '', shape: 'table', w: 1.2, d: 0.6, h: 0.75, elev: 0, color: '#2f2f2f', price: 0, store: '' };
+  $('mineTitle').textContent = mineEditing ? 'Editar meu móvel' : 'Novo móvel meu';
+  $('mOk').textContent = mineEditing ? 'Salvar' : 'Salvar e adicionar';
+  $('mName').value = t.name;
+  $('mShape').value = [...$('mShape').options].some((o) => o.value === t.shape) ? t.shape : 'cabinet';
+  const cm = (v) => Math.round(v * 1000) / 10;
+  $('mW').value = cm(t.w); $('mD').value = cm(t.d); $('mH').value = cm(t.h); $('mE').value = cm(t.elev || 0);
+  $('mColor').value = t.color; $('mPrice').value = t.price || 0; $('mStore').value = t.store || '';
+  $('mineDlg').returnValue = '';
+  $('mineDlg').showModal();
+  $('mName').focus();
+}
+$('btnNewMine').onclick = () => openMine(null);
+$('mineDlg').addEventListener('close', () => {
+  if ($('mineDlg').returnValue !== 'ok') return;
+  const tpl = makeCustom({
+    id: mineEditing?.id, name: $('mName').value, shape: $('mShape').value,
+    w: $('mW').value / 100, d: $('mD').value / 100, h: $('mH').value / 100, elev: $('mE').value / 100,
+    color: $('mColor').value, price: $('mPrice').value, store: $('mStore').value.trim(),
+  });
+  project.custom = project.custom || [];
+  if (mineEditing) {
+    project.custom[project.custom.indexOf(mineEditing)] = tpl;
+    renderCatalog(); changed(true); toast(`"${tpl.name}" atualizado. Itens já colocados não mudam.`);
+  } else {
+    project.custom.push(tpl); renderCatalog(); addItem(tpl.id); toast(`"${tpl.name}" salvo em Meus móveis`);
+  }
+  mineEditing = null;
+});
+$('btnSaveMine').onclick = () => {
+  const it = selected(); if (!it || it.opening) return;
+  const tpl = makeCustom({ ...it, id: undefined });
+  project.custom = project.custom || [];
+  project.custom.push(tpl); it.catalogId = tpl.id;
+  renderCatalog(); changed(true); toast(`"${tpl.name}" salvo em Meus móveis`);
+};
 
 // ---------- Propriedades do item ----------
 const F = {
@@ -277,6 +341,7 @@ function fillItemForm(force) {
   $('iD').disabled = it.opening; $('iRot').disabled = it.opening;
   $('btnRotL').disabled = $('btnRotR').disabled = it.opening;
   $('btnFlip').hidden = !(it.shape === 'door');
+  $('btnSaveMine').hidden = it.opening;
   const list = issues.get(it.id) || [];
   $('iIssues').replaceChildren(...list.map((m) => el('div', { textContent: m })));
 }
@@ -400,12 +465,29 @@ $('btnHelp').onclick = () => $('helpDlg').showModal();
 $('projName').addEventListener('change', () => { project.name = $('projName').value.trim() || 'Projeto'; changed(true); });
 
 // ---------- Arquivo ----------
-const download = (name, href) => { const a = el('a', { href, download: name }); document.body.append(a); a.click(); a.remove(); };
-const blobURL = (text, type) => URL.createObjectURL(new Blob([text], { type }));
+// Dentro do claude.ai os arquivos passam pela capacidade "downloads"; fora dele, link comum.
+const inClaude = !!(window.claude && typeof window.claude.use === 'function');
+let dlApi = null;
+if (inClaude) window.claude.use('downloads').then((d) => { dlApi = d; }).catch(() => {});
+const dataURLBytes = (u) => { const b = atob(u.split(',')[1]); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+async function download(name, data) {
+  name = name.replace(/[\\/:*?"<>|]+/g, '-');
+  if (dlApi) {
+    try { await dlApi.save({ filename: name, data }); toast('Arquivo salvo'); }
+    catch (err) { if (err?.code !== 'declined') toast(err?.code === 'host_unavailable' ? 'Este app não salva arquivos; abra no navegador' : 'Não foi possível salvar o arquivo'); }
+    return;
+  }
+  if (inClaude) return toast('Salvar arquivos não está disponível aqui');
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+  const a = el('a', { href, download: name }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 5000);
+}
+const blobURL = (text, type) => new Blob([text], { type });
+const pngBlob = (u) => new Blob([dataURLBytes(u)], { type: 'image/png' });
 const slug = () => project.name.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'projeto';
 const actions = {
-  new() {
-    if (!confirm('Começar um projeto novo? O atual será substituído (salve um arquivo antes se quiser guardá-lo).')) return;
+  async new() {
+    if (!(await ask('Começar um projeto novo?', 'O atual será substituído. Salve um arquivo antes se quiser guardá-lo, ou use Ctrl+Z para voltar.'))) return;
     undo.push(serialize(project));
     project = createProject(); project.name = 'Novo projeto';
     const r = project.rooms[0]; r.items = r.items.filter((i) => i.opening); r.extras = []; r.name = 'Sala';
@@ -413,8 +495,8 @@ const actions = {
   },
   import() { $('fileInput').click(); },
   export() { download(`${slug()}.json`, blobURL(JSON.stringify(project, null, 2), 'application/json')); },
-  png2d() { download(`${slug()}-${room().name}-planta.png`, plan.exportPNG()); },
-  png3d() { if (view === '2d') setView('split'); requestAnimationFrame(() => download(`${slug()}-${room().name}-3d.png`, v3.exportPNG())); },
+  png2d() { download(`${slug()}-${room().name}-planta.png`, pngBlob(plan.exportPNG())); },
+  png3d() { if (view === '2d') setView('split'); requestAnimationFrame(() => download(`${slug()}-${room().name}-3d.png`, pngBlob(v3.exportPNG()))); },
   csv() { download(`${slug()}-orcamento.csv`, blobURL(budgetCSV(project), 'text/csv;charset=utf-8')); },
   print: printBudget,
 };
@@ -430,7 +512,7 @@ $('fileInput').onchange = async () => {
     undo.push(serialize(project));
     project = p; selectedId = null; snapshot = serialize(project); saveProject(project);
     renderAll(); plan.fit(); v3.preset('persp'); toast(`Projeto "${p.name}" aberto`);
-  } catch (err) { alert(`Não foi possível abrir: ${err.message}`); }
+  } catch (err) { toast(`Não foi possível abrir: ${err.message}`); }
 };
 
 function printBudget() {
@@ -445,8 +527,9 @@ function printBudget() {
     for (const l of rb.lines) t.append(el('tr', {}, el('td', { textContent: l.desc }), el('td', { textContent: STATUS[l.status] }), el('td', { className: 'v', textContent: fmtBRL(l.value) })));
     area.append(t);
   }
-  window.print();
+  try { window.print(); } catch { toast('Impressão indisponível aqui'); }
 }
+if (inClaude) { $('btnPrint').hidden = true; document.querySelector('[data-act=print]').hidden = true; }
 
 // ---------- Teclado ----------
 document.addEventListener('keydown', (e) => {
@@ -485,6 +568,24 @@ document.addEventListener('keydown', (e) => {
 });
 let keyCommit = 0;
 document.addEventListener('keyup', (e) => { if (e.key === ' ') plan.spaceDown = false; });
+
+// ---------- Caixa de diálogo (substitui prompt/confirm) ----------
+// Com valor inicial pede texto e devolve a string (ou null); sem ele, pede confirmação e devolve true/false.
+function ask(title, msg, value) {
+  const dlg = $('askDlg'), inp = $('askInput');
+  $('askTitle').textContent = title; $('askMsg').textContent = msg || ''; $('askMsg').hidden = !msg;
+  const text = value !== undefined;
+  inp.hidden = !text; inp.value = text ? value : '';
+  dlg.returnValue = '';
+  dlg.showModal();
+  if (text) { inp.focus(); inp.select(); }
+  return new Promise((res) => {
+    dlg.addEventListener('close', () => {
+      const ok = dlg.returnValue === 'ok';
+      res(text ? (ok ? inp.value : null) : ok);
+    }, { once: true });
+  });
+}
 
 // ---------- Aviso ----------
 let toastT = 0;

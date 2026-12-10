@@ -423,6 +423,46 @@ function buildItem(it, room, mat) {
       B(w - 0.14, 0.01, d - 0.14, 0, h - 0.009, 0, '#dfe9ec', { roughness: 0.1 });
       break;
     }
+    case 'monitor': case 'monitorc': {
+      const screenH = Math.min(h * 0.8, w * 0.62), bezel = 0.012, t = 0.035;
+      const sy = h - screenH, zScreen = -d / 2 + 0.06;
+      const bw = Math.min(w * 0.45, 0.28), bd = Math.max(d * 0.75, 0.05);
+      B(bw, 0.015, bd, 0, 0, d / 2 - bd / 2, '#2a2a2c', { metalness: 0.4 });
+      B(0.05, sy + screenH * 0.4, 0.03, 0, 0, zScreen - 0.03, '#2a2a2c', { metalness: 0.4 });
+      if (it.shape === 'monitorc') {
+        // curvatura 1000R: segmentos sobre um arco
+        const R = 1.0, ang = w / R, n = 14, seg = (2 * R * Math.sin(ang / (2 * n))) * 1.02;
+        for (let i = 0; i < n; i++) {
+          const a = -ang / 2 + ang * (i + 0.5) / n;
+          const px = R * Math.sin(a), pz = zScreen + R * (1 - Math.cos(a));
+          const back = B(seg, screenH, t, px, sy, pz, '#141416', { roughness: 0.35, metalness: 0.3 });
+          back.rotation.y = -a;
+          const off = t / 2 + 0.002; // desloca o vidro para a frente, na direção da normal do segmento
+          const glass = B(seg, screenH - 2 * bezel, 0.003, px - Math.sin(a) * off, sy + bezel, pz + Math.cos(a) * off, '#1f2633', { roughness: 0.08, emissive: '#0b1a33', emissiveIntensity: 0.5 });
+          glass.rotation.y = -a;
+        }
+      } else {
+        B(w, screenH, t, 0, sy, zScreen, '#141416', { roughness: 0.35, metalness: 0.3 });
+        B(w - 2 * bezel, screenH - 2 * bezel, 0.003, 0, sy + bezel, zScreen + t / 2 + 0.002, '#1f2633', { roughness: 0.08, emissive: '#0b1a33', emissiveIntensity: 0.5 });
+      }
+      break;
+    }
+    case 'laptop': {
+      B(w, 0.018, d * 0.9, 0, 0, d * 0.05, col, { metalness: 0.5, roughness: 0.4 });
+      B(w - 0.04, 0.002, d * 0.4, 0, 0.018, d * 0.0, '#2a2a2c');
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(w, Math.max(h - 0.02, 0.05), 0.01), mat(col, { metalness: 0.5, roughness: 0.4 }));
+      lid.geometry.translate(0, Math.max(h - 0.02, 0.05) / 2, 0);
+      lid.position.set(0, e + 0.018, -d / 2 + 0.03); lid.rotation.x = -0.25; g.add(lid);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.03, Math.max(h - 0.05, 0.03)), mat('#1f2633', { emissive: '#0b1a33', emissiveIntensity: 0.6 }));
+      scr.position.set(0, (h - 0.02) / 2, 0.0055); lid.add(scr);
+      break;
+    }
+    case 'pc': {
+      B(w, h - 0.02, d, 0, 0.02, 0, col, { roughness: 0.4, metalness: 0.3 });
+      B(w - 0.03, h - 0.08, 0.004, 0, 0.05, d / 2 + 0.001, '#2b3445', { transparent: true, opacity: 0.85, emissive: '#3a5cff', emissiveIntensity: 0.25 });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(0.03, 0.02, 0.03, sx * (w / 2 - 0.03), 0, sz * (d / 2 - 0.04), '#333');
+      break;
+    }
     case 'door': case 'door2': case 'gap': case 'window': case 'slider': {
       const T = WALL_T, z = -T / 2, frameC = '#f2efe8';
       if (it.shape === 'gap') break;
