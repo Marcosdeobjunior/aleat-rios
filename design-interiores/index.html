@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio de Interiores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="3" fill="none" stroke="#c0663f" stroke-width="2.5"/><path d="M3 16h11v13M14 16V3" fill="none" stroke="#c0663f" stroke-width="2.5"/><rect x="18" y="19" width="8" height="6" rx="1.5" fill="#8a9a8b"/></svg>
+    <h1>Estúdio <em>de Interiores</em></h1>
+  </div>
+  <input id="projName" class="name" aria-label="Nome do projeto">
+  <div class="seg" id="viewMode" role="tablist" aria-label="Visualização">
+    <button data-view="2d">Planta 2D</button>
+    <button data-view="split">Dividido</button>
+    <button data-view="3d">3D</button>
+  </div>
+  <div class="actions">
+    <button id="btnUndo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+    <button id="btnRedo" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
+    <div class="menu">
+      <button id="btnFile">Arquivo ▾</button>
+      <div class="menu-list" id="fileMenu" hidden>
+        <button data-act="new">Novo projeto</button>
+        <button data-act="import">Abrir arquivo (.json)…</button>
+        <button data-act="export">Salvar arquivo (.json)</button>
+        <hr>
+        <button data-act="png2d">Exportar planta (PNG)</button>
+        <button data-act="png3d">Exportar imagem 3D (PNG)</button>
+        <button data-act="csv">Exportar orçamento (CSV)</button>
+        <button data-act="print">Imprimir orçamento</button>
+      </div>
+    </div>
+    <button id="btnHelp" title="Atalhos (?)">Ajuda</button>
+  </div>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden>
+</header>
+
+<aside class="panel left">
+  <section>
+    <div class="sec-head"><h2>Ambientes</h2><button id="btnAddRoom" class="small">+ Novo</button></div>
+    <ul id="roomList" class="room-list"></ul>
+  </section>
+  <section id="roomProps">
+    <h2>Medidas e acabamento</h2>
+    <div class="grid3">
+      <label>Largura (m)<input type="number" step="0.05" min="0.5" id="rWidth"></label>
+      <label>Comprimento (m)<input type="number" step="0.05" min="0.5" id="rLength"></label>
+      <label>Pé-direito (m)<input type="number" step="0.05" min="1.8" id="rHeight"></label>
+    </div>
+    <div class="area" id="roomArea"></div>
+    <label class="row">Piso <input type="color" id="rFloor"></label>
+    <div class="swatches" id="floorSwatches"></div>
+    <label class="row">Paredes <input type="color" id="rWall"></label>
+    <div class="swatches" id="wallSwatches"></div>
+    <div class="grid2">
+      <label>Piso (R$/m²)<input type="number" min="0" step="1" id="rFloorPrice"></label>
+      <label>Pintura (R$/m²)<input type="number" min="0" step="1" id="rPaintPrice"></label>
+    </div>
+    <details class="palettes">
+      <summary>Paletas de estilo</summary>
+      <div id="paletteList"></div>
+      <p class="hint">Aplica cor de piso e parede. Clique numa cor de destaque com um móvel selecionado para pintá-lo.</p>
+    </details>
+  </section>
+  <section class="catalog">
+    <h2>Catálogo</h2>
+    <input type="search" id="catSearch" placeholder="Buscar móvel…" aria-label="Buscar no catálogo">
+    <div id="catalogList"></div>
+    <p class="hint">Clique para adicionar no centro ou arraste para a planta.</p>
+  </section>
+</aside>
+
+<main class="stage" id="stage">
+  <div class="view v2d" id="view2d">
+    <canvas id="plan"></canvas>
+    <div class="tools">
+      <button id="btnFit" title="Enquadrar (F)">Enquadrar</button>
+      <label class="chk"><input type="checkbox" id="chkSnap" checked> Ímã 5 cm</label>
+    </div>
+  </div>
+  <div class="view v3d" id="view3d">
+    <div class="tools">
+      <button data-cam="persp">Perspectiva</button>
+      <button data-cam="top">De cima</button>
+      <button data-cam="eye">Altura dos olhos</button>
+      <label class="chk"><input type="checkbox" id="chkWalls" checked> Esconder paredes da frente</label>
+    </div>
+  </div>
+  <footer class="status" id="status"></footer>
+</main>
+
+<aside class="panel right">
+  <div class="seg tabs" id="tabs">
+    <button data-tab="item">Item</button>
+    <button data-tab="budget">Orçamento</button>
+  </div>
+  <section id="tabItem" class="tab">
+    <div id="noSel" class="empty">
+      <p>Selecione um móvel na planta ou no 3D para editar.</p>
+      <p class="hint">Arraste para mover · alça redonda ou <kbd>R</kbd> para girar · <kbd>Del</kbd> apaga · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplica · <kbd>Alt</kbd>+arrastar copia.</p>
+    </div>
+    <form id="itemForm" hidden autocomplete="off">
+      <label>Nome<input id="iName"></label>
+      <div class="grid3">
+        <label>Largura (cm)<input type="number" id="iW" min="2" step="1"></label>
+        <label>Profund. (cm)<input type="number" id="iD" min="1" step="1"></label>
+        <label>Altura (cm)<input type="number" id="iH" min="1" step="1"></label>
+      </div>
+      <div class="grid3">
+        <label>X (cm)<input type="number" id="iX" step="1"></label>
+        <label>Y (cm)<input type="number" id="iY" step="1"></label>
+        <label>Do chão (cm)<input type="number" id="iE" min="0" step="1"></label>
+      </div>
+      <div class="grid2">
+        <label>Giro (°)<input type="number" id="iRot" step="15"></label>
+        <label class="row">Cor <input type="color" id="iColor"></label>
+      </div>
+      <div class="btnrow">
+        <button type="button" id="btnRotL" title="Girar 90° anti-horário (Shift+R)">⟲ 90°</button>
+        <button type="button" id="btnRotR" title="Girar 90° horário (R)">⟳ 90°</button>
+        <button type="button" id="btnFlip" title="Inverter lado da porta">Inverter</button>
+        <button type="button" id="btnDup">Duplicar</button>
+        <button type="button" id="btnDel" class="danger">Excluir</button>
+      </div>
+      <div id="iIssues" class="issues"></div>
+      <h3>Compra</h3>
+      <div class="grid2">
+        <label>Preço (R$)<input type="number" id="iPrice" min="0" step="10"></label>
+        <label>Situação<select id="iStatus"><option value="planned">Planejado</option><option value="bought">Comprado</option></select></label>
+      </div>
+      <label>Loja ou link<input id="iStore" placeholder="https://…"></label>
+      <label>Observações<textarea id="iNotes" rows="3"></textarea></label>
+    </form>
+  </section>
+  <section id="tabBudget" class="tab" hidden>
+    <div class="goal">
+      <label>Meta do projeto (R$)<input type="number" id="goal" min="0" step="100"></label>
+      <div class="bar"><span id="barBought"></span><span id="barPlanned"></span></div>
+      <dl class="totals" id="totals"></dl>
+    </div>
+    <div id="budgetRooms"></div>
+    <div class="btnrow"><button id="btnCsv">Exportar CSV</button><button id="btnPrint">Imprimir</button></div>
+  </section>
+</aside>
+
+<dialog id="helpDlg">
+  <h2>Atalhos</h2>
+  <table>
+    <tr><td>Mover móvel</td><td>Arrastar · setas (1 cm) · Shift+setas (10 cm)</td></tr>
+    <tr><td>Girar</td><td>R / Shift+R (90°) · Q / E (15°) · alça redonda (15°, Shift = livre)</td></tr>
+    <tr><td>Duplicar</td><td>Ctrl+D ou Alt+arrastar</td></tr>
+    <tr><td>Excluir</td><td>Delete / Backspace</td></tr>
+    <tr><td>Desfazer / refazer</td><td>Ctrl+Z / Ctrl+Y</td></tr>
+    <tr><td>Mover a planta</td><td>Arrastar no vazio, botão direito ou Espaço+arrastar</td></tr>
+    <tr><td>Zoom</td><td>Roda do mouse</td></tr>
+    <tr><td>Enquadrar</td><td>F</td></tr>
+    <tr><td>Vistas</td><td>1 planta · 2 dividido · 3 3D</td></tr>
+    <tr><td>3D</td><td>Clique seleciona · arraste o selecionado para mover · botão direito move a câmera</td></tr>
+  </table>
+  <p class="hint">Portas e janelas grudam na parede mais próxima. Móveis grudam na parede a menos de 8 cm. Contornos vermelhos indicam móvel fora do ambiente, encostando em outro ou bloqueando uma porta. O projeto é salvo sozinho no navegador.</p>
+  <form method="dialog"><button>Fechar</button></form>
+</dialog>
+
+<div id="printArea"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
