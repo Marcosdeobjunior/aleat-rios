@@ -1,0 +1,79 @@
+// Testes do núcleo (sem navegador): node --test tests/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TOOL_BY_ID, buildStamp, rotateStamp, stampSize, S } from '../src/data/shapes.js';
+import { World, encode, decode, key, unkey } from '../src/world.js';
+import { meshCells, shapeInfo } from '../src/mesher.js';
+import { MATERIALS, MAT_INDEX } from '../src/data/materials.js';
+import { serialize, deserialize } from '../src/storage.js';
+
+const count = (id, size = 2) => buildStamp(TOOL_BY_ID.get(id), { size }).length;
+
+test('custos das formas de 2 m batem com o jogo', () => {
+  assert.equal(count('foundation'), 64);
+  assert.equal(count('narrow_wall'), 32);
+  assert.equal(count('wall'), 16);
+  assert.equal(count('column'), 4);
+  assert.equal(count('ceiling'), 16);
+  assert.equal(count('stepped'), 6);
+  assert.equal(count('stepped_inv'), 6);
+});
+
+test('formas de 4 m dobram as medidas', () => {
+  const d = stampSize(buildStamp(TOOL_BY_ID.get('wall'), { size: 4 }));
+  assert.deepEqual(d, { w: 8, h: 8, d: 1 });
+});
+
+test('girar 4 vezes volta ao original', () => {
+  const base = buildStamp(TOOL_BY_ID.get('roof_outer'), { size: 2 });
+  const back = rotateStamp(base, 4);
+  const norm = (a) => a.map((c) => `${c.x},${c.y},${c.z},${c.s},${c.r}`).sort();
+  assert.deepEqual(norm(back), norm(base));
+  const r1 = stampSize(rotateStamp(buildStamp(TOOL_BY_ID.get('wall')), 1));
+  assert.deepEqual(r1, { w: 1, h: 4, d: 4 });
+});
+
+test('chaves e códigos de bloco', () => {
+  for (const p of [[0, 0, 0], [-5, 3, 17], [1000, -40, -1000]]) assert.deepEqual(unkey(key(...p)), p);
+  assert.deepEqual(decode(encode(37, S.WEDGE, 3)), { m: 37, s: S.WEDGE, r: 3 });
+});
+
+test('mundo com desfazer e refazer', () => {
+  const w = new World();
+  w.apply([{ x: 0, y: 0, z: 0, v: encode(1, 0, 0) }, { x: 1, y: 0, z: 0, v: encode(1, 0, 0) }]);
+  assert.equal(w.size, 2);
+  w.apply([{ x: 0, y: 0, z: 0, v: undefined }]);
+  assert.equal(w.size, 1);
+  w.undo();
+  assert.equal(w.size, 2);
+  w.redo();
+  assert.equal(w.size, 1);
+});
+
+test('faces encostadas somem; rampas têm normais para fora', () => {
+  const w = new World();
+  w.apply([{ x: 0, y: 0, z: 0, v: encode(0, 0, 0) }, { x: 1, y: 0, z: 0, v: encode(0, 0, 0) }]);
+  const bufs = meshCells(w.cells.keys(), (x, y, z) => w.get(x, y, z));
+  const tris = bufs.get(0).pos.length / 9;
+  assert.equal(tris, 20); // 2 cubos × 6 faces − 2 escondidas = 10 faces = 20 triângulos
+  for (const s of [S.WEDGE, S.OUTER, S.INNER]) for (let r = 0; r < 4; r++) {
+    for (const f of shapeInfo(s, r).faces) for (const t of f.tris) {
+      const c = t.reduce((a, p) => a.map((v, i) => v + p[i] / 3), [0, 0, 0]);
+      // a normal aponta para longe do centro do cubo
+      const out = f.n[0] * (c[0] - 0.5) + f.n[1] * (c[1] - 0.5) + f.n[2] * (c[2] - 0.5);
+      assert.ok(out > -0.2, `forma ${s} r${r} normal invertida`);
+    }
+  }
+});
+
+test('salvar e abrir preserva blocos e materiais', () => {
+  const w = new World();
+  const m = MAT_INDEX.get('roof_tiles');
+  w.apply([{ x: 2, y: 3, z: -4, v: encode(m, S.WEDGE, 2) }]);
+  const data = JSON.parse(JSON.stringify(serialize(w, { name: 'x' })));
+  const w2 = new World();
+  const meta = deserialize(data, w2);
+  assert.equal(meta.name, 'x');
+  assert.deepEqual(decode(w2.get(2, 3, -4)), { m, s: S.WEDGE, r: 2 });
+  assert.equal(new Set(MATERIALS.map((x) => x.id)).size, MATERIALS.length);
+});

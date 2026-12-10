@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planta de base para Enshrouded</title>
+<meta name="claude:search" content="Planejador 3D de bases para o jogo Enshrouded. Monte construções com as formas da marreta (fundação, parede, janela, porta, telhado 45°) ou bloco a bloco de 0,5 m, com os materiais do jogo, veja andar por andar em 3D ou planta e confira o limite do Altar da Chama. Lembra um editor de voxels ou um construtor de blocos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c3 5 8 7 8 14a8 8 0 0 1-16 0c0-4 2-6 3-8 1 3 2 4 3 4-1-4 0-7 2-10z" fill="#ffb347"/><path d="M16 14c2 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1 1 2 2 2-.5-2 0-3 0-5z" fill="#fff0b0"/></svg>
+    <h1>Planta de base <span>Enshrouded</span></h1>
+  </div>
+  <input id="name" class="name" aria-label="Nome do projeto" value="Minha base">
+  <div class="actions">
+    <button id="btnUndo" title="Desfazer (Ctrl+Z)">Desfazer</button>
+    <button id="btnRedo" title="Refazer (Ctrl+Y)">Refazer</button>
+    <button id="btnProjects" title="Salvar e abrir projetos">Projetos</button>
+    <button id="btnNew" title="Começar do zero">Novo</button>
+    <button id="btnHelp" title="Atalhos (H)">Ajuda</button>
+  </div>
+</header>
+
+<aside class="panel left">
+  <section>
+    <h2>Ação</h2>
+    <div class="seg grid2" id="modes">
+      <button data-mode="build" title="Construir (B)">Construir</button>
+      <button data-mode="erase" title="Apagar (X)">Apagar</button>
+      <button data-mode="paint" title="Pintar material (P)">Pintar</button>
+      <button data-mode="pick" title="Conta-gotas: copiar material (I)">Copiar</button>
+    </div>
+  </section>
+  <section>
+    <h2>Forma</h2>
+    <div class="seg small" id="groups">
+      <button data-group="marreta">Marreta</button>
+      <button data-group="telhado">Telhado</button>
+      <button data-group="voxel">Blocos</button>
+    </div>
+    <div id="tools" class="tools"></div>
+    <div class="row">
+      <div class="seg small" id="size"><button data-size="2">2 m</button><button data-size="4">4 m</button></div>
+      <div class="seg small" id="brush" hidden><button data-brush="1">1</button><button data-brush="2">2</button><button data-brush="4">4</button></div>
+      <button id="btnRot" class="rot" title="Girar (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="rotLabel">0°</span></button>
+    </div>
+    <p class="hint" id="toolHint"></p>
+  </section>
+  <section class="grow">
+    <h2 id="matTitle">Material</h2>
+    <input id="matSearch" class="search" placeholder="Buscar material" aria-label="Buscar material">
+    <div id="palette" class="palette"></div>
+    <div id="matInfo" class="matname"></div>
+  </section>
+</aside>
+
+<main class="view">
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="floorbadge"><b id="hudFloor">Térreo</b><span id="hudView">vendo tudo</span></div>
+  </div>
+  <div class="tip">Botão esquerdo: construir (arraste para repetir) · direito: girar câmera · meio: mover · roda: zoom</div>
+</main>
+
+<aside class="panel right">
+  <section>
+    <h2>Andares</h2>
+    <div class="floor">
+      <button id="floorDown" aria-label="Andar abaixo (PageDown)">−</button>
+      <div><b id="floorLabel">Térreo</b><small id="floorRange"></small></div>
+      <button id="floorUp" aria-label="Andar acima (PageUp)">+</button>
+    </div>
+    <label class="field">Altura do andar <span><input id="floorH" type="number" min="1" max="40" value="5"> blocos</span></label>
+    <div class="seg col" id="views">
+      <button data-view="all">Ver tudo</button>
+      <button data-view="upto">Até este andar</button>
+      <button data-view="only">Só este andar</button>
+    </div>
+  </section>
+  <section>
+    <h2>Câmera</h2>
+    <div class="seg" id="cams"><button data-cam="3d">3D</button><button data-cam="top">Planta (topo)</button></div>
+    <div class="row"><button id="btnFrame" class="wide">Enquadrar base (F)</button></div>
+    <label class="check"><input type="checkbox" id="snap" checked> Encaixar na grade de 2 m (G)</label>
+  </section>
+  <section>
+    <h2>Altar da Chama</h2>
+    <div class="row">
+      <button id="btnAltar" class="wide">Posicionar altar</button>
+      <button id="btnAltarDel" title="Remover altar">Remover</button>
+    </div>
+    <label class="field">Nível do altar
+      <select id="altarLevel"><option value="1">1 · 40 blocos</option><option value="2">2 · 80 blocos</option><option value="3">3 · 120 blocos</option><option value="4">4 · 160 blocos</option></select>
+    </label>
+    <label class="field">Medida da área
+      <select id="areaUnit"><option value="blocks">blocos de 0,5 m</option><option value="meters">metros</option></select>
+    </label>
+    <label class="check"><input type="checkbox" id="showArea" checked> Mostrar limite</label>
+    <p class="info" id="altarInfo">Sem altar na planta.</p>
+  </section>
+  <section>
+    <h2>Resumo</h2>
+    <dl class="sum">
+      <dt>Blocos na planta</dt><dd id="sumBlocks">0</dd>
+      <dt>Tamanho</dt><dd id="sumSize">–</dd>
+    </dl>
+  </section>
+</aside>
+
+<footer class="status">
+  <span id="sCursor">Cursor: –</span>
+  <span id="sTool"></span>
+  <span id="sMsg" class="msg"></span>
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header><h2 id="modalTitle"></h2><button id="modalClose" aria-label="Fechar">×</button></header>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
