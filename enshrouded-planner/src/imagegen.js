@@ -29,6 +29,10 @@ export function initImageGen(app) {
     sample: null, limits: null, ready: false,
   };
 
+  const isOpen = () => !$('modal').hidden && $('modal').dataset.kind === 'image';
+  const canImages = () => !!gen.limits?.images;
+  const maxImages = () => gen.limits?.images?.maxCount ?? 5;
+
   // a capacidade só existe quando a página é aberta pelo Claude
   (async () => {
     try {
@@ -38,10 +42,6 @@ export function initImageGen(app) {
     gen.ready = true;
     if (isOpen()) render();
   })();
-
-  const isOpen = () => !$('modal').hidden && $('modal').dataset.kind === 'image';
-  const canImages = () => !!gen.limits?.images;
-  const maxImages = () => gen.limits?.images?.maxCount ?? 5;
 
   function setStatus(text, cls = '') { gen.status = text; gen.statusCls = cls; if (isOpen()) { const el = $('genStatus'); el.innerHTML = text; el.className = 'info ' + cls; } }
 
@@ -77,6 +77,7 @@ export function initImageGen(app) {
     $('modalTitle').textContent = 'Criar a partir de imagem';
     $('modalBody').innerHTML = `
       <p>Coloque de 1 a 4 vistas da construção (fotos, prints do jogo, desenhos). O Claude analisa e monta a planta com blocos de 0,5 m e os materiais do jogo. Os lados sem imagem ele completa no mesmo estilo.</p>
+      ${!gen.ready ? '<p class="info">Conectando ao Claude…</p>' : ''}
       ${unavailable ? '<p class="info bad">Esta função só funciona com a planta aberta pelo Claude (claude.ai). Aqui você ainda pode colar um plano em JSON, no fim desta janela.</p>' : ''}
       ${noImg ? '<p class="info bad">Esta visualização não consegue enviar imagens. Descreva a construção no campo de detalhes.</p>' : ''}
       <div class="views">${SLOTS.map(slotHtml).join('')}</div>
@@ -96,7 +97,7 @@ export function initImageGen(app) {
       <div id="genResult">${resultHtml()}</div>
       <details><summary>Colar plano em JSON</summary>
         <textarea id="genJson" rows="5" placeholder='{"name":"...","ops":[{"op":"box","from":[0,0,0],"size":[8,1,8],"mat":"regular_stone"}]}'></textarea>
-        <button id="genJsonGo">Aplicar JSON</button>
+        <button id="genJsonGo" ${gen.busy ? 'disabled' : ''}>Aplicar JSON</button>
       </details>`;
     $('genDetail').value = gen.detail;
     $('genPlace').value = gen.place;
@@ -181,7 +182,8 @@ export function initImageGen(app) {
     if (isAdjust && gen.placed) {
       // ajuste: troca só o que foi gerado antes, no mesmo lugar
       [ox, oy, oz] = gen.placed.origin;
-      for (const k of gen.placed.keys) edits.push({ ...k, v: undefined });
+      // só apaga o que ainda é exatamente o bloco gerado (nada do que você mudou depois)
+      for (const k of gen.placed.keys) if (world.get(k.x, k.y, k.z) === k.v) edits.push({ x: k.x, y: k.y, z: k.z, v: undefined });
     } else if (gen.place === 'replace') {
       ox = -Math.floor(size[0] / 2); oy = 0; oz = -Math.floor(size[2] / 2);
       for (const k of world.cells.keys()) { const [x, y, z] = app.unkey(k); edits.push({ x, y, z, v: undefined }); }
@@ -190,7 +192,7 @@ export function initImageGen(app) {
       ox = Math.floor(t.x / V) - Math.floor(size[0] / 2); oy = state.floor * state.floorH; oz = Math.floor(t.z / V) - Math.floor(size[2] / 2);
     }
     const keys = [];
-    for (const c of list) { const p = { x: c.x + ox, y: c.y + oy, z: c.z + oz }; keys.push(p); edits.push({ ...p, v: c.v }); }
+    for (const c of list) { const p = { x: c.x + ox, y: c.y + oy, z: c.z + oz, v: c.v }; keys.push(p); edits.push(p); }
     world.apply(edits);
     gen.placed = { origin: [ox, oy, oz], keys };
     gen.last = plan;
@@ -211,5 +213,9 @@ export function initImageGen(app) {
     if (isOpen()) render();
   }
 
-  return { open: () => { $('modal').hidden = false; render(); } };
+  return {
+    open: () => { $('modal').hidden = false; render(); },
+    // outro projeto foi aberto: cancela a geração em andamento e esquece a anterior
+    reset: () => { gen.ctl?.abort(); gen.placed = null; gen.last = null; gen.lastInfo = null; gen.status = ''; },
+  };
 }

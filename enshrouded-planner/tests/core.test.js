@@ -107,3 +107,18 @@ test('gerador: entradas ruins não quebram', () => {
   assert.ok(cells.size > 0 && cells.size <= 300000);
   assert.ok(buildPrompt({ views: ['front'], detail: 'detailed' }).includes('Lados sem imagem'));
 });
+
+test('gerador: planos enormes ou com coordenadas absurdas terminam rápido e dentro da grade', () => {
+  const t0 = Date.now();
+  const big = { ops: Array.from({ length: 500 }, (_, i) => ({ op: i % 2 ? 'cut' : 'box', from: [i * 5000, -9e9, 0], size: [240, 240, 240], mat: 'castle' })) };
+  const { cells, warnings } = planToCells(big);
+  assert.ok(Date.now() - t0 < 5000, 'demorou demais');
+  assert.ok(cells.size <= 300000);
+  for (const k of cells.keys()) for (const v of unkey(k)) assert.ok(Math.abs(v) <= 1000);
+  assert.ok(warnings.length > 0);
+});
+
+test('gerador: altura informada considera o chão', () => {
+  const { cells } = planToCells({ ops: [{ op: 'box', from: [0, 3, 0], size: [2, 2, 2], mat: 'castle' }] });
+  assert.deepEqual(normalize(cells).size, [2, 5, 2]);
+});

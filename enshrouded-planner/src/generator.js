@@ -7,13 +7,17 @@ import { encode, key, unkey } from './world.js';
 
 export const MAX_CELLS = 300000;
 const MAX_SIDE = 240;
+const MAX_COORD = 1000; // blocos a partir da origem (a grade guarda até ±2048)
+const MAX_WORK = 3000000; // limite de passos para nunca travar a página
 
 // Rampas: lado alto em -z r0, +x r1, +z r2, -x r3. Canto externo: ápice -x-z r0, +x-z r1, +x+z r2, -x+z r3.
 const HIGH = { '-z': 0, '+x': 1, '+z': 2, '-x': 3 };
 
-const int = (v, d = 0) => (Number.isFinite(+v) ? Math.round(+v) : d);
+const int = (v, d = 0) => (v !== null && v !== '' && Number.isFinite(+v) ? Math.round(+v) : d);
+const coord = (v, d = 0) => Math.max(-MAX_COORD, Math.min(MAX_COORD, int(v, d)));
 const clampSide = (v) => Math.max(1, Math.min(MAX_SIDE, int(v, 1)));
-const vec3 = (a, d = [0, 0, 0]) => (Array.isArray(a) ? [int(a[0], d[0]), int(a[1], d[1]), int(a[2], d[2])] : d);
+const vec3 = (a, d = [0, 0, 0]) => (Array.isArray(a) ? [coord(a[0], d[0]), coord(a[1], d[1]), coord(a[2], d[2])] : d);
+const center2 = (a) => (Array.isArray(a) ? [a[0], a[1]].map((v) => Math.max(-MAX_COORD, Math.min(MAX_COORD, Number.isFinite(+v) ? +v : 0))) : [0, 0]);
 
 function matIndex(id, kind = 'block') {
   if (MAT_INDEX.has(id)) return MAT_INDEX.get(id);
@@ -25,25 +29,35 @@ export function planToCells(plan) {
   const cells = new Map();
   const warnings = [];
   const ops = Array.isArray(plan?.ops) ? plan.ops : [];
-  let over = false;
+  let over = false, work = 0, tooMuch = false;
+  // cada passo conta; passou do limite, as operações seguintes são ignoradas
+  const step = () => { if (++work > MAX_WORK) { tooMuch = true; throw new Error('limite'); } };
   const put = (x, y, z, m, s = S.CUBE, r = 0) => {
+    step();
+    if (Math.abs(x) > MAX_COORD || Math.abs(y) > MAX_COORD || Math.abs(z) > MAX_COORD) return;
     if (cells.size >= MAX_CELLS && !cells.has(key(x, y, z))) { over = true; return; }
     cells.set(key(x, y, z), encode(m, s, r));
   };
-  const del = (x, y, z) => cells.delete(key(x, y, z));
+  const del = (x, y, z) => { step(); cells.delete(key(x, y, z)); };
 
-  ops.forEach((op, n) => {
+  ops.slice(0, 400).forEach((op, n) => {
+    if (tooMuch) return;
     try {
+      if (!op || typeof op !== 'object') throw new Error('formato inválido');
       const kind = op.op;
       if (kind === 'box' || kind === 'walls' || kind === 'cut') {
         const [x0, y0, z0] = vec3(op.from);
         const [w, h, d] = (Array.isArray(op.size) ? op.size : [1, 1, 1]).map(clampSide);
         const t = Math.max(1, int(op.t, 1));
         const m = matIndex(op.mat);
-        for (let x = x0; x < x0 + w; x++) for (let y = y0; y < y0 + h; y++) for (let z = z0; z < z0 + d; z++) {
-          if (kind === 'cut') { del(x, y, z); continue; }
-          if (kind === 'walls' && !(x < x0 + t || x >= x0 + w - t || z < z0 + t || z >= z0 + d - t)) continue;
-          put(x, y, z, m);
+        if (kind === 'walls') {
+          // só o contorno: não percorre o miolo vazio
+          for (let x = x0; x < x0 + w; x++) for (let z = z0; z < z0 + d; z++) {
+            if (!(x < x0 + t || x >= x0 + w - t || z < z0 + t || z >= z0 + d - t)) continue;
+            for (let y = y0; y < y0 + h; y++) put(x, y, z, m);
+          }
+        } else for (let x = x0; x < x0 + w; x++) for (let y = y0; y < y0 + h; y++) for (let z = z0; z < z0 + d; z++) {
+          if (kind === 'cut') del(x, y, z); else put(x, y, z, m);
         }
       } else if (kind === 'block') {
         const [x, y, z] = vec3(op.at);
@@ -52,9 +66,9 @@ export function planToCells(plan) {
       } else if (kind === 'roof') {
         roof(op, put);
       } else if (kind === 'cylinder') {
-        const [cx, cz] = Array.isArray(op.center) ? op.center.map(Number) : [0, 0];
+        const [cx, cz] = center2(op.center);
         const r = Math.max(0.5, Math.min(MAX_SIDE / 2, +op.r || 2));
-        const y0 = int(op.y), h = clampSide(op.h), t = Math.max(1, int(op.t, 1));
+        const y0 = coord(op.y), h = clampSide(op.h), t = Math.max(1, int(op.t, 1));
         const m = matIndex(op.mat);
         for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) for (let z = Math.floor(cz - r); z <= Math.ceil(cz + r); z++) {
           const dist = Math.hypot(x + 0.5 - cx, z + 0.5 - cz);
@@ -63,9 +77,9 @@ export function planToCells(plan) {
           for (let y = y0; y < y0 + h; y++) put(x, y, z, m);
         }
       } else if (kind === 'cone') {
-        const [cx, cz] = Array.isArray(op.center) ? op.center.map(Number) : [0, 0];
+        const [cx, cz] = center2(op.center);
         const r = Math.max(0.5, Math.min(MAX_SIDE / 2, +op.r || 2));
-        const y0 = int(op.y), h = op.h ? clampSide(op.h) : Math.ceil(r);
+        const y0 = coord(op.y), h = op.h ? clampSide(op.h) : Math.ceil(r);
         const m = matIndex(op.mat, 'roof');
         for (let k = 0; k < h; k++) {
           const rk = r * (1 - k / h);
@@ -86,9 +100,11 @@ export function planToCells(plan) {
         }
       } else warnings.push(`Operação ${n + 1} desconhecida: ${String(kind).slice(0, 20)}`);
     } catch (e) {
-      warnings.push(`Operação ${n + 1} ignorada (${e.message})`);
+      if (!tooMuch) warnings.push(`Operação ${n + 1} ignorada (${e.message})`);
     }
   });
+  if (ops.length > 400) warnings.push('Só as primeiras 400 operações foram usadas.');
+  if (tooMuch) warnings.push('Plano pesado demais: parte das operações foi ignorada.');
   if (over) warnings.push(`Plano grande demais: limitado a ${MAX_CELLS.toLocaleString('pt-BR')} blocos.`);
   return { cells, warnings };
 }
@@ -177,7 +193,7 @@ export function normalize(cells) {
   if (!cells.size) return { list: [], size: [0, 0, 0] };
   const list = [];
   for (const [k, v] of cells) { const [x, y, z] = unkey(k); list.push({ x: x - mn[0], y: y - Math.min(0, mn[1]), z: z - mn[2], v }); }
-  return { list, size: [mx[0] - mn[0] + 1, mx[1] - mn[1] + 1, mx[2] - mn[2] + 1] };
+  return { list, size: [mx[0] - mn[0] + 1, mx[1] - Math.min(0, mn[1]) + 1, mx[2] - mn[2] + 1] };
 }
 
 const VIEW_LABEL = {

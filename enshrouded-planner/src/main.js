@@ -434,7 +434,9 @@ function save() {
   }, 500);
 }
 
+let imageGen = null;
 function afterLoad() {
+  imageGen?.reset();
   $('name').value = state.name;
   $('floorH').value = state.floorH;
   $('altarLevel').value = state.altarLevel;
@@ -465,7 +467,7 @@ function loadSample() {
 let altarTimer;
 world.onChange = () => { updateSummary(); clearTimeout(altarTimer); altarTimer = setTimeout(updateAltar, 150); save(); };
 
-const imageGen = initImageGen({
+imageGen = initImageGen({
   $, world, view, state, openModal, flash, unkey,
   setName: (n) => { state.name = n; $('name').value = n; save(); },
 });
