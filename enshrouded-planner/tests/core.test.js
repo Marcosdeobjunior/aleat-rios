@@ -122,3 +122,33 @@ test('gerador: altura informada considera o chão', () => {
   const { cells } = planToCells({ ops: [{ op: 'box', from: [0, 3, 0], size: [2, 2, 2], mat: 'castle' }] });
   assert.deepEqual(normalize(cells).size, [2, 5, 2]);
 });
+
+// ---------- conta (compactação) ----------
+import { packCells, unpackCells, projectId } from '../src/cloud.js';
+
+test('compactação da conta: ida e volta e tamanho', () => {
+  const cells = [];
+  for (let x = -40; x < 40; x++) for (let z = -40; z < 40; z++) cells.push(x, 0, z, 1, 0, 0); // piso 80x80
+  cells.push(5, 3, 2, 7, 1, 3, -2000, 1999, 7, 2, 3, 1);
+  const parts = packCells(cells);
+  assert.equal(parts.length, 1);
+  assert.ok(parts[0].length < 2000, 'piso vira poucas corridas');
+  const back = unpackCells(parts);
+  const norm = (a) => { const out = []; for (let i = 0; i < a.length; i += 6) out.push(a.slice(i, i + 6).join(',')); return out.sort(); };
+  assert.deepEqual(norm(back), norm(cells));
+  assert.deepEqual(unpackCells(packCells([])), []);
+});
+
+test('compactação da conta: base grande divide em pedaços < 256 KiB', () => {
+  const cells = [];
+  for (let i = 0; i < 60000; i++) cells.push((i % 300) * 2, Math.floor(i / 90000), Math.floor(i / 300), i % 5, i % 4, (i >> 2) % 4);
+  const parts = packCells(cells);
+  assert.ok(parts.length >= 2);
+  for (const p of parts) assert.ok(JSON.stringify({ gen: 'x', b: p }).length < 256 * 1024);
+  assert.equal(unpackCells(parts).length, cells.length);
+});
+
+test('id de projeto segue a gramática de caminho', () => {
+  for (const n of ['Minha base', 'Casa/Torre 2 ção', '..', '😀 castelo']) assert.match(projectId(n), /^p_[A-Za-z0-9_-]+$/);
+  assert.notEqual(projectId('a'), projectId('b'));
+});

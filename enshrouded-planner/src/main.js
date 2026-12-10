@@ -6,6 +6,7 @@ import { shapeInfo } from './mesher.js';
 import { SceneView } from './scene.js';
 import { swatch } from './textures.js';
 import * as store from './storage.js';
+import { connectCloud, projectId, CURRENT_ID, cloudError } from './cloud.js';
 import { sampleHouse } from './sample.js';
 import { initImageGen } from './imagegen.js';
 
@@ -385,27 +386,54 @@ function showHelp() {
 }
 $('btnHelp').onclick = showHelp;
 
-function openProjects() {
-  const list = store.listProjects();
-  openModal('Projetos', `<p>Os projetos ficam guardados neste navegador. O projeto atual também é salvo sozinho a cada mudança.</p>
-  <div class="saverow"><input id="saveName" aria-label="Nome para salvar" value="${esc(state.name)}"><button class="primary" id="saveBtn">Salvar cópia</button></div>
-  <ul class="plist">${list.map((p) => `<li><span>${esc(p.name)}<small>${fmt(p.blocks)} blocos · ${new Date(p.savedAt).toLocaleString('pt-BR')}</small></span><button data-open="${esc(p.name)}">Abrir</button><button class="danger" data-del="${esc(p.name)}">Excluir</button></li>`).join('') || '<li><span>Nenhum projeto salvo ainda.</span></li>'}</ul>`);
-  $('saveBtn').onclick = () => {
-    const name = $('saveName').value.trim() || 'Sem nome';
-    state.name = name; $('name').value = name;
-    flash(store.saveProject(name, snapshot()) ? `Projeto "${name}" salvo` : 'Não foi possível salvar (armazenamento cheio ou bloqueado)');
-    openProjects();
+async function openProjects() {
+  const where = cloudReady
+    ? 'Os projetos ficam salvos na sua conta do claude.ai e aparecem em qualquer PC em que você abrir este planejador. O projeto atual também é salvo sozinho a cada mudança.'
+    : cloud ? 'Conectando à sua conta… Por enquanto, a lista abaixo é a deste navegador.'
+    : 'Os projetos ficam guardados neste navegador (abra o planejador pelo claude.ai para salvar na sua conta). O projeto atual também é salvo sozinho a cada mudança.';
+  openModal('Projetos', `<p>${where}</p>
+  <div class="saverow"><input id="saveName" aria-label="Nome para salvar" maxlength="60" value="${esc(state.name)}"><button class="primary" id="saveBtn">Salvar cópia</button></div>
+  <ul class="plist"><li><span>Carregando…</span></li></ul>`);
+  const modal = $('modalBody');
+  const ul = modal.querySelector('.plist');
+  let list;
+  if (cloudReady) {
+    try { list = await cloud.list(); } catch (e) { list = null; ul.innerHTML = `<li><span>Não foi possível ler a lista: ${esc(cloudError(e))}.</span></li>`; }
+  } else list = store.listProjects();
+  if (!modal.contains(ul)) return; // a janela foi fechada ou trocada
+  if (list) ul.innerHTML = list.map((p) => `<li><span>${esc(p.name)}<small>${fmt(p.blocks)} blocos · ${new Date(p.savedAt).toLocaleString('pt-BR')}</small></span><button data-open="${esc(p.name)}">Abrir</button><button class="danger" data-del="${esc(p.name)}">Excluir</button></li>`).join('') || '<li><span>Nenhum projeto salvo ainda.</span></li>';
+  $('saveBtn').onclick = async () => {
+    const name = $('saveName').value.trim().slice(0, 60) || 'Sem nome';
+    state.name = name; $('name').value = name; save();
+    const data = snapshot();
+    const localOk = store.saveProject(name, data);
+    if (cloudReady) {
+      $('saveBtn').disabled = true; flash('Salvando na conta…');
+      try { await cloud.save(projectId(name), data); flash(`Projeto "${name}" salvo na sua conta`); }
+      catch (e) { flash(`Não foi possível salvar na conta: ${cloudError(e)}` + (localOk ? ' (ficou salvo neste navegador)' : '')); }
+    } else flash(localOk ? `Projeto "${name}" salvo` : 'Não foi possível salvar (armazenamento cheio ou bloqueado)');
+    if (modal.contains(ul)) openProjects();
   };
-  $('modalBody').querySelector('.plist').onclick = (e) => {
-    const b = e.target.closest('button'); if (!b) return;
+  ul.onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.open) {
-      const data = store.loadProject(b.dataset.open);
+      let data = null;
+      if (cloudReady) {
+        b.disabled = true; b.textContent = 'Abrindo…';
+        try { const r = await cloud.load(projectId(b.dataset.open)); data = r.found ? r.data : null; }
+        catch (err) { b.disabled = false; b.textContent = 'Abrir'; return flash(`Não foi possível abrir: ${cloudError(err)}`); }
+      } else data = store.loadProject(b.dataset.open);
       if (!data) return flash('Não foi possível abrir esse projeto');
-      loadData(data); closeModal(); flash('Projeto aberto');
+      loadData(data); edited = true; closeModal(); flash('Projeto aberto');
     }
     if (b.dataset.del) {
-      if (b.dataset.sure) { store.deleteProject(b.dataset.del); openProjects(); }
-      else { b.dataset.sure = '1'; b.textContent = 'Confirmar'; }
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Confirmar'; return; }
+      store.deleteProject(b.dataset.del);
+      if (cloudReady) {
+        b.disabled = true;
+        try { await cloud.remove(projectId(b.dataset.del)); } catch (err) { flash(`Não foi possível excluir da conta: ${cloudError(err)}`); }
+      }
+      if (modal.contains(ul)) openProjects();
     }
   };
 }
@@ -414,8 +442,8 @@ $('btnProjects').onclick = openProjects;
 $('btnNew').onclick = () => {
   openModal('Novo projeto', `<p>Isso limpa a cena atual. Se quiser guardar o que está aqui, salve antes em Projetos.</p>
   <div class="saverow"><button class="primary" id="newEmpty">Começar do zero</button><button id="newSample">Abrir o exemplo</button><button id="newCancel">Cancelar</button></div>`);
-  $('newEmpty').onclick = () => { world.clear(); state.altar = null; state.name = 'Minha base'; $('name').value = state.name; afterLoad(); closeModal(); };
-  $('newSample').onclick = () => { loadSample(); closeModal(); };
+  $('newEmpty').onclick = () => { loading = true; world.clear(); state.altar = null; state.name = 'Minha base'; $('name').value = state.name; afterLoad(); loading = false; edited = true; closeModal(); };
+  $('newSample').onclick = () => { loadSample(); edited = true; closeModal(); };
   $('newCancel').onclick = closeModal;
 };
 
@@ -423,16 +451,39 @@ $('btnNew').onclick = () => {
 function snapshot() {
   return store.serialize(world, { name: state.name, altar: state.altar, floorH: state.floorH, altarLevel: state.altarLevel, areaUnit: state.areaUnit });
 }
-let saveTimer;
+let saveTimer, cloudTimer;
 let saveWarned = false;
+let loading = false;   // true enquanto um projeto é carregado (não conta como edição)
+let edited = false;    // a pessoa mexeu na planta desde que a página abriu
+let cloud = null;      // conexão com a conta (null fora do claude.ai)
+let cloudReady = false; // só grava na conta depois de ler o que já está lá
+function setCloudState(text, cls = '') { const el = $('sCloud'); el.textContent = text; el.className = 'cloud ' + cls; }
 function save() {
+  if (!loading) edited = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const ok = store.saveCurrent(snapshot());
-    if (!ok && !saveWarned) { saveWarned = true; flash('Atenção: o navegador não deixou salvar (armazenamento cheio ou bloqueado)'); }
+    if (!ok && !saveWarned && !cloudReady) { saveWarned = true; flash('Atenção: o navegador não deixou salvar (armazenamento cheio ou bloqueado)'); }
     if (ok) saveWarned = false;
   }, 500);
+  if (cloudReady) {
+    clearTimeout(cloudTimer);
+    setCloudState('Alterações não salvas na conta…');
+    cloudTimer = setTimeout(saveCloudCurrent, 3000);
+  }
 }
+async function saveCloudCurrent() {
+  setCloudState('Salvando na conta…');
+  try {
+    const done = await cloud.save(CURRENT_ID, snapshot(), 'current');
+    if (done) setCloudState('Salvo na sua conta', 'ok');
+  } catch (e) { setCloudState('Não salvo na conta: ' + cloudError(e), 'warn'); }
+}
+// Antes de fechar a aba, grava logo o que estiver pendente.
+window.addEventListener('beforeunload', () => {
+  if (saveTimer) { clearTimeout(saveTimer); store.saveCurrent(snapshot()); }
+  if (cloudReady && cloudTimer) { clearTimeout(cloudTimer); cloud.save(CURRENT_ID, snapshot(), 'current').catch(() => {}); }
+});
 
 let imageGen = null;
 function afterLoad() {
@@ -447,6 +498,7 @@ function afterLoad() {
   save();
 }
 function loadData(data) {
+  loading = true;
   const meta = store.deserialize(data, world) || {};
   state.name = meta.name || 'Minha base';
   state.altar = meta.altar || null;
@@ -454,14 +506,17 @@ function loadData(data) {
   state.altarLevel = meta.altarLevel || 1;
   state.areaUnit = meta.areaUnit || 'blocks';
   afterLoad();
+  loading = false;
 }
 function loadSample() {
+  loading = true;
   world.clear();
   const s = sampleHouse();
   world.apply(s.edits, false);
   state.altar = s.altar;
   state.name = 'Exemplo: casinha de 6 × 6 m';
   afterLoad();
+  loading = false;
 }
 
 let altarTimer;
@@ -474,4 +529,57 @@ imageGen = initImageGen({
 $('btnImage').onclick = () => imageGen.open();
 window.__planner = { world, view, state };
 const saved = store.loadCurrent();
+const localSavedAt = saved?.savedAt || 0;
 if (saved && saved.cells) loadData(saved); else { loadSample(); setTimeout(showHelp, 400); }
+edited = false;
+startCloud();
+
+// ---------- conta do claude.ai ----------
+async function startCloud() {
+  cloud = await connectCloud();
+  if (!cloud) { setCloudState('Salvando neste navegador'); return; }
+  setCloudState('Conectando à sua conta…');
+  let r;
+  try { r = await cloud.load(CURRENT_ID); }
+  catch (e) {
+    // Sem leitura confirmada não gravamos nada na conta, para não apagar o que já está lá.
+    setCloudState('Conta indisponível; salvando neste navegador', 'warn');
+    return;
+  }
+  if (!r.found && r.fromCache) { setCloudState('Conta indisponível; salvando neste navegador', 'warn'); return; }
+  if (r.found && (r.data.savedAt || 0) > localSavedAt) {
+    if (!edited) {
+      if (!$('modal').hidden && $('modalTitle').textContent === 'Como usar') closeModal();
+      loadData(r.data); edited = false;
+      flash('Projeto atual carregado da sua conta');
+    } else {
+      // Você já começou a mexer aqui: a versão da conta vira uma cópia, nada se perde.
+      const name = `Recuperado da conta ${new Date(r.data.savedAt).toLocaleString('pt-BR')}`.slice(0, 60);
+      try { await cloud.save(projectId(name), { ...r.data, name }); flash(`A versão que estava na conta foi guardada como "${name}"`); } catch {}
+    }
+  }
+  cloudReady = true;
+  setCloudState('Conectado à sua conta', 'ok');
+  // Só grava se houver algo seu para guardar (nunca o exemplo de boas-vindas sozinho).
+  if (edited || (localSavedAt && (!r.found || (r.data.savedAt || 0) < localSavedAt))) save();
+  migrateLocal();
+}
+
+// Na primeira vez em cada navegador, envia os projetos salvos nele para a conta.
+async function migrateLocal() {
+  const flag = 'enshrouded-planner:v1:migrated:' + cloud.uid;
+  try { if (localStorage.getItem(flag)) return; } catch { return; }
+  const local = store.listProjects();
+  if (!local.length) { try { localStorage.setItem(flag, '1'); } catch {} return; }
+  try {
+    const have = new Set((await cloud.list()).map((p) => p.name));
+    let n = 0;
+    for (const p of local) {
+      if (have.has(p.name)) continue;
+      const data = store.loadProject(p.name);
+      if (data) { await cloud.save(projectId(p.name), data); n++; }
+    }
+    localStorage.setItem(flag, '1');
+    if (n) flash(`${n} projeto(s) deste navegador enviados para a sua conta`);
+  } catch { /* tenta de novo na próxima vez que abrir */ }
+}

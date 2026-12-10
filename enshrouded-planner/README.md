@@ -14,7 +14,8 @@ Planejador 3D de construções para o jogo **Enshrouded**. Você monta a base no
 - **Altar da Chama:** posicione o altar e veja o cubo da área de construção nos níveis 1 a 4 (40, 80, 120 e 160 blocos). A ferramenta conta quantos blocos ficam fora da área.
 - **Coordenadas:** a barra inferior mostra a posição do cursor em blocos e metros, contada a partir do altar.
 - **Criar a partir de imagem:** envie de 1 a 4 vistas (frente, lados, fundos e, se quiser, de cima). O Claude analisa e devolve um plano em operações simples, como piso, paredes, vãos, telhados de 45°, torres e escadas, e o planejador converte o plano em blocos. Os lados sem imagem são completados no mesmo estilo. Depois dá para pedir ajustes por texto, e Ctrl+Z desfaz tudo de uma vez. Essa função só funciona com a página aberta pelo claude.ai, porque usa a capacidade `sample` do artifact e a conta de quem está usando. Fora dele, dá para colar um plano em JSON.
-- **Edição:** desfazer e refazer, arrastar para repetir peças em linha ou área, e copiar material com o conta-gotas. O projeto é salvo sozinho e você pode guardar vários projetos no navegador.
+- **Edição:** desfazer e refazer, arrastar para repetir peças em linha ou área, e copiar material com o conta-gotas. O projeto é salvo sozinho e você pode guardar vários projetos.
+- **Projetos na sua conta:** aberto pelo claude.ai, o projeto atual e os projetos salvos ficam na sua conta (área privada, só você vê) e aparecem em qualquer PC. Os blocos são compactados em corridas e divididos em pedaços para caber no limite de 256 KiB por documento. Fora do claude.ai, tudo fica no navegador (localStorage). Na primeira vez em cada navegador, os projetos que já estavam nele são enviados para a conta.
 
 ## Como rodar
 
@@ -58,6 +59,7 @@ enshrouded-planner/
 │   ├── mesher.js        # blocos → triângulos (esconde faces encostadas)
 │   ├── world.js         # grade de blocos em chunks e desfazer/refazer
 │   ├── storage.js       # salvar/abrir no localStorage
+│   ├── cloud.js         # salvar/abrir na conta do claude.ai (compactação + db)
 │   ├── generator.js     # plano do Claude (JSON) → blocos, e o prompt
 │   ├── imagegen.js      # janela "Criar a partir de imagem"
 │   ├── textures.js      # texturas procedurais dos materiais
