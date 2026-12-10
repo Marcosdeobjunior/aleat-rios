@@ -77,3 +77,33 @@ test('salvar e abrir preserva blocos e materiais', () => {
   assert.deepEqual(decode(w2.get(2, 3, -4)), { m, s: S.WEDGE, r: 2 });
   assert.equal(new Set(MATERIALS.map((x) => x.id)).size, MATERIALS.length);
 });
+
+import { planToCells, normalize, buildPrompt } from '../src/generator.js';
+
+test('gerador: casa com paredes, vão e telhado de duas águas', () => {
+  const plan = { ops: [
+    { op: 'box', from: [0, 0, 0], size: [10, 1, 8], mat: 'regular_stone' },
+    { op: 'walls', from: [0, 1, 0], size: [10, 5, 8], mat: 'half_timbered' },
+    { op: 'cut', from: [4, 1, 7], size: [2, 4, 1] },
+    { op: 'roof', style: 'gable', from: [0, 6, 0], size: [10, 8], ridge: 'x', mat: 'roof_straw', endMat: 'refined_wood' },
+    { op: 'nope' },
+  ] };
+  const { cells, warnings } = planToCells(plan);
+  assert.equal(warnings.length, 1);
+  assert.ok(cells.size > 300);
+  assert.equal(cells.get(key(4, 1, 7)), undefined, 'porta aberta');
+  assert.equal(decode(cells.get(key(0, 1, 0))).m, MAT_INDEX.get('half_timbered'));
+  // cumeeira: com beiral 1, profundidade 10 → rampas sobem até y = 5 + 4
+  const top = [...cells.keys()].map(unkey).reduce((a, p) => Math.max(a, p[1]), 0);
+  assert.equal(top, 9);
+  const { list, size } = normalize(cells);
+  assert.equal(list.length, cells.size);
+  assert.deepEqual(size, [12, 10, 10]);
+});
+
+test('gerador: entradas ruins não quebram', () => {
+  assert.equal(planToCells(null).cells.size, 0);
+  const { cells } = planToCells({ ops: [{ op: 'box', from: 'x', size: [1e9, -3, 'a'], mat: '???' }, { op: 'cylinder', center: [5, 5], y: 0, r: 3, h: 4, hollow: true, mat: 'castle' }, { op: 'roof', style: 'hip', from: [0, 4, 0], size: [7, 5], mat: 'roof_castle' }, { op: 'cone', center: [5, 5], y: 4, r: 3 }] });
+  assert.ok(cells.size > 0 && cells.size <= 300000);
+  assert.ok(buildPrompt({ views: ['front'], detail: 'detailed' }).includes('Lados sem imagem'));
+});

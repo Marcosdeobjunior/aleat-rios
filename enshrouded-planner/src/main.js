@@ -7,6 +7,7 @@ import { SceneView } from './scene.js';
 import { swatch } from './textures.js';
 import * as store from './storage.js';
 import { sampleHouse } from './sample.js';
+import { initImageGen } from './imagegen.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -354,8 +355,12 @@ window.addEventListener('keydown', (e) => {
 });
 
 // ---------- janelas ----------
-function openModal(title, html) { $('modalTitle').textContent = title; $('modalBody').innerHTML = html; $('modal').hidden = false; }
-function closeModal() { $('modal').hidden = true; }
+function openModal(title, html) {
+  $('modal').dataset.kind = '';
+  document.querySelector('#modal .card').classList.remove('wide');
+  $('modalTitle').textContent = title; $('modalBody').innerHTML = html; $('modal').hidden = false;
+}
+function closeModal() { $('modal').hidden = true; $('modal').dataset.kind = ''; }
 $('modalClose').onclick = closeModal;
 $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
 
@@ -460,6 +465,11 @@ function loadSample() {
 let altarTimer;
 world.onChange = () => { updateSummary(); clearTimeout(altarTimer); altarTimer = setTimeout(updateAltar, 150); save(); };
 
+const imageGen = initImageGen({
+  $, world, view, state, openModal, flash, unkey,
+  setName: (n) => { state.name = n; $('name').value = n; save(); },
+});
+$('btnImage').onclick = () => imageGen.open();
 window.__planner = { world, view, state };
 const saved = store.loadCurrent();
 if (saved && saved.cells) loadData(saved); else { loadSample(); setTimeout(showHelp, 400); }

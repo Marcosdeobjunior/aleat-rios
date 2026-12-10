@@ -125,6 +125,29 @@ button.on, .seg button.on { background: var(--flame); color: var(--flame-ink); b
 .primary { background: var(--flame); color: var(--flame-ink); border-color: var(--flame); font-weight: 600; }
 .danger:hover { border-color: var(--bad); color: var(--bad); }
 
+/* criar a partir de imagem */
+.card.wide { width: min(780px, 94vw); }
+.views { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 3 / 4; border: 1.5px dashed #46636a; border-radius: 10px; background: var(--bg); cursor: pointer; overflow: hidden; text-align: center; font-size: 12.5px; color: var(--mute); padding: 6px; }
+.slot:hover, .slot.drag { border-color: var(--flame); color: var(--ink); }
+.slot input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.slot b { font-weight: 600; color: var(--ink); }
+.slot.has span.lbl { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(11,18,20,.8); color: var(--ink); padding: 3px; }
+.slot .x { position: absolute; top: 4px; right: 4px; min-height: 26px; width: 26px; padding: 0; z-index: 2; border-radius: 50%; }
+.slot svg { width: 26px; height: 26px; }
+.genrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.genrow .field input { width: 100%; }
+.card textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; color: var(--ink); font: inherit; resize: vertical; }
+.result { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+.result h3 { margin: 0 0 4px; font: 700 16px Cinzel, serif; color: var(--flame); }
+.result ul { margin: 6px 0; padding-left: 18px; color: var(--mute); font-size: 13px; }
+.card details { margin-top: 12px; color: var(--mute); font-size: 13px; }
+.card details textarea { margin: 6px 0; font: 12px ui-monospace, monospace; }
+.spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--flame); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 700px) { .views { grid-template-columns: repeat(3, minmax(0, 1fr)); } .genrow { grid-template-columns: 1fr; } }
+
 @media (max-width: 1100px) {
   body { grid-template-columns: 250px 1fr 230px; }
   .brand h1 span { display: none; }

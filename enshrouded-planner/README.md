@@ -13,6 +13,7 @@ Planejador 3D de construções para o jogo **Enshrouded**. Você monta a base no
 - **Câmera:** 3D livre ou planta vista de cima (tecla T).
 - **Altar da Chama:** posicione o altar e veja o cubo da área de construção nos níveis 1 a 4 (40, 80, 120 e 160 blocos). A ferramenta conta quantos blocos ficam fora da área.
 - **Coordenadas:** a barra inferior mostra a posição do cursor em blocos e metros, contada a partir do altar.
+- **Criar a partir de imagem:** envie de 1 a 4 vistas (frente, lados, fundos e, se quiser, de cima). O Claude analisa e devolve um plano em operações simples, como piso, paredes, vãos, telhados de 45°, torres e escadas, e o planejador converte o plano em blocos. Os lados sem imagem são completados no mesmo estilo. Depois dá para pedir ajustes por texto, e Ctrl+Z desfaz tudo de uma vez. Essa função só funciona com a página aberta pelo claude.ai, porque usa a capacidade `sample` do artifact e a conta de quem está usando. Fora dele, dá para colar um plano em JSON.
 - **Edição:** desfazer e refazer, arrastar para repetir peças em linha ou área, e copiar material com o conta-gotas. O projeto é salvo sozinho e você pode guardar vários projetos no navegador.
 
 ## Como rodar
@@ -57,6 +58,8 @@ enshrouded-planner/
 │   ├── mesher.js        # blocos → triângulos (esconde faces encostadas)
 │   ├── world.js         # grade de blocos em chunks e desfazer/refazer
 │   ├── storage.js       # salvar/abrir no localStorage
+│   ├── generator.js     # plano do Claude (JSON) → blocos, e o prompt
+│   ├── imagegen.js      # janela "Criar a partir de imagem"
 │   ├── textures.js      # texturas procedurais dos materiais
 │   ├── sample.js        # projeto de exemplo (casinha)
 │   ├── styles.css

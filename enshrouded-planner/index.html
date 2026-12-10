@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planta de base para Enshrouded</title>
-<meta name="claude:search" content="Planejador 3D de bases para o jogo Enshrouded. Monte construções com as formas da marreta (fundação, parede, janela, porta, telhado 45°) ou bloco a bloco de 0,5 m, com os materiais do jogo, veja andar por andar em 3D ou planta e confira o limite do Altar da Chama. Lembra um editor de voxels ou um construtor de blocos.">
+<meta name="claude:search" content="Planejador 3D de bases para o jogo Enshrouded. Monte construções com as formas da marreta (fundação, parede, janela, porta, telhado 45°) ou bloco a bloco de 0,5 m, com os materiais do jogo, veja andar por andar em 3D ou planta e confira o limite do Altar da Chama. Também cria a planta a partir de fotos ou desenhos de uma construção, com o Claude completando os lados que faltam. Lembra um editor de voxels ou um construtor de blocos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="src/styles.css">
@@ -17,6 +17,7 @@
   </div>
   <input id="name" class="name" aria-label="Nome do projeto" value="Minha base">
   <div class="actions">
+    <button id="btnImage" class="primary" title="O Claude monta a planta a partir de fotos ou desenhos">Criar a partir de imagem</button>
     <button id="btnUndo" title="Desfazer (Ctrl+Z)">Desfazer</button>
     <button id="btnRedo" title="Refazer (Ctrl+Y)">Refazer</button>
     <button id="btnProjects" title="Salvar e abrir projetos">Projetos</button>
