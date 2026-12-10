@@ -220,3 +220,16 @@ button.primary:hover { background: #a9552f; border-color: #a9552f; }
   body { grid-template-columns: 240px 1fr 260px; }
   .brand h1 em { display: none; }
 }
+
+/* meus móveis */
+#mineDlg { width: min(460px, 94vw); }
+#mineForm { margin: 0; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+#mineForm .grid3 { margin: 0; }
+#mineDlg h2 { margin: 0; font-size: 18px; }
+#mineDlg .hint { margin: 0; }
+button.ghost { background: transparent; border-style: dashed; color: var(--accent); margin-top: 2px; }
+.cat-item .acts { display: none; gap: 2px; }
+.cat-item:hover .acts { display: inline-flex; }
+.cat-item .acts span { padding: 0 4px; color: var(--muted); border-radius: 4px; }
+.cat-item .acts span:hover { color: var(--ink); background: #f1ede6; }
+.cat-group.mine summary { color: var(--accent); }

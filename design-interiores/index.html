@@ -70,7 +70,7 @@
     </details>
   </section>
   <section class="catalog">
-    <h2>Catálogo</h2>
+    <div class="sec-head"><h2>Catálogo</h2><button id="btnNewMine" class="small" title="Cadastrar um móvel seu com as medidas reais">+ Meu móvel</button></div>
     <input type="search" id="catSearch" placeholder="Buscar móvel…" aria-label="Buscar no catálogo">
     <div id="catalogList"></div>
     <p class="hint">Clique para adicionar no centro ou arraste para a planta.</p>
@@ -129,6 +129,7 @@
         <button type="button" id="btnDup">Duplicar</button>
         <button type="button" id="btnDel" class="danger">Excluir</button>
       </div>
+      <button type="button" id="btnSaveMine" class="ghost" title="Guarda este item, com as medidas e a cor atuais, em Meus móveis">☆ Salvar em Meus móveis</button>
       <div id="iIssues" class="issues"></div>
       <h3>Compra</h3>
       <div class="grid2">
@@ -174,6 +175,28 @@
     <p id="askMsg" class="hint"></p>
     <input id="askInput" autocomplete="off">
     <div class="dlg-btns"><button value="ok" class="primary">OK</button><button value="cancel" formnovalidate>Cancelar</button></div>
+  </form>
+</dialog>
+
+<dialog id="mineDlg">
+  <form method="dialog" id="mineForm" autocomplete="off">
+    <h2 id="mineTitle">Meu móvel</h2>
+    <p class="hint">Use as medidas reais (etiqueta, manual ou site do fabricante). Largura é a medida de frente; profundidade, de frente para trás.</p>
+    <label>Nome<input id="mName" required placeholder="Ex.: Mesa do PC"></label>
+    <label>Tipo (define o desenho na planta e no 3D)<select id="mShape"></select></label>
+    <div class="grid3">
+      <label>Largura (cm)<input type="number" id="mW" min="2" step="0.1" required></label>
+      <label>Profund. (cm)<input type="number" id="mD" min="1" step="0.1" required></label>
+      <label>Altura (cm)<input type="number" id="mH" min="1" step="0.1" required></label>
+    </div>
+    <div class="grid3">
+      <label>Do chão (cm)<input type="number" id="mE" min="0" step="0.1" value="0"></label>
+      <label>Preço (R$)<input type="number" id="mPrice" min="0" step="10" value="0"></label>
+      <label class="row">Cor <input type="color" id="mColor" value="#2f2f2f"></label>
+    </div>
+    <label>Loja ou link<input id="mStore" placeholder="https://…"></label>
+    <p class="hint">Dica: monitor, notebook e objetos sobre a mesa vão com "Do chão" igual à altura da mesa (ex.: 75 cm).</p>
+    <div class="dlg-btns"><button value="ok" class="primary" id="mOk">Salvar e adicionar</button><button value="cancel" formnovalidate>Cancelar</button></div>
   </form>
 </dialog>
 

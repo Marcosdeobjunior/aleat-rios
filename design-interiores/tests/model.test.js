@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   createProject, createRoom, createItem, corners, overlapDepth, snapOpening, resnapOpenings,
   wallSegments, checkRoom, roomBudget, projectBudget, budgetCSV, serialize, deserialize,
-  wallArea, floorArea, containsPoint, clearances, findFreeSpot,
+  wallArea, floorArea, containsPoint, clearances, findFreeSpot, makeCustom,
 } from '../src/model.js';
 import { CATALOG } from '../src/data/catalog.js';
 
@@ -96,7 +96,7 @@ test('salvar e abrir mantém o projeto', () => {
   assert.throws(() => deserialize('{"x":1}'));
   const bad = deserialize({ rooms: [{ width: 'abc', items: [{ catalogId: 'nada', x: 'y' }] }] });
   assert.equal(bad.rooms[0].width, 4);
-  assert.equal(bad.rooms[0].items[0].catalogId, 'gabinete');
+  assert.equal(bad.rooms[0].items[0].shape, 'cabinet');
 });
 
 test('projeto de exemplo não tem problemas', () => {
@@ -123,4 +123,26 @@ test('lugar livre evita outros móveis', () => {
   assert.ok(!checkRoom(r).has(ns.id));
   const huge = createItem('guardaroupa', r); huge.w = 5;
   assert.equal(findFreeSpot(r, huge), null);
+});
+
+test('meus móveis: criar, usar e salvar no arquivo', () => {
+  const r = createRoom('Q', 3, 3);
+  const tpl = makeCustom({ name: 'Mesa do PC', shape: 'table', w: '1.2', d: 0.6, h: 0.74, color: '#000000', price: 500, shape2: 'x' });
+  assert.ok(tpl.id.startsWith('u'));
+  const it = createItem(tpl, r); r.items.push(it);
+  assert.equal(it.name, 'Mesa do PC'); assert.equal(it.w, 1.2); assert.equal(it.catalogId, tpl.id);
+  assert.equal(makeCustom({ shape: '<script>' }).shape, 'cabinet');
+  const p = { name: 'P', rooms: [r], custom: [tpl], activeRoom: r.id };
+  const q = deserialize(serialize(p));
+  assert.equal(q.custom.length, 1); assert.equal(q.custom[0].name, 'Mesa do PC');
+  assert.equal(q.rooms[0].items[0].shape, 'table'); assert.equal(q.rooms[0].items[0].catalogId, tpl.id);
+  assert.deepEqual(deserialize({ rooms: [] }).custom, []);
+});
+
+test('monitor sobre a mesa não conta como encostado', () => {
+  const r = createRoom('Q', 3, 3);
+  const desk = createItem('mesapc', r, 1.5, 0.3); r.items.push(desk);
+  const mon = createItem('odysseyg5_27', r, 1.5, 0.2); r.items.push(mon);
+  assert.equal(mon.elev, 0.75);
+  assert.ok(!checkRoom(r).has(mon.id));
 });

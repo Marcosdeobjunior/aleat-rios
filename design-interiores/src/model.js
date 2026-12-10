@@ -3,7 +3,7 @@
 // x para a direita, y para baixo (como na planta). rot em graus, sentido horário.
 // Com rot = 0 a frente do móvel aponta para +y (para dentro do ambiente se ele
 // estiver encostado na parede de cima).
-import { CATALOG_BY_ID } from './data/catalog.js';
+import { CATALOG_BY_ID, SHAPE_IDS } from './data/catalog.js';
 
 export const WALL_T = 0.15; // espessura das paredes
 export const WALL_NAMES = ['superior', 'direita', 'inferior', 'esquerda'];
@@ -29,18 +29,31 @@ export function createRoom(name = 'Ambiente', w = 4, l = 3.5) {
   };
 }
 
-export function createItem(catalogId, room, x, y) {
-  const c = CATALOG_BY_ID.get(catalogId);
-  if (!c) throw new Error(`Item de catálogo desconhecido: ${catalogId}`);
+// src: id do catálogo ou um modelo (ex.: um item de "Meus móveis").
+export function createItem(src, room, x, y) {
+  const c = typeof src === 'string' ? CATALOG_BY_ID.get(src) : src;
+  if (!c) throw new Error(`Item de catálogo desconhecido: ${src}`);
   const it = {
-    id: uid('i'), catalogId, name: c.name, shape: c.shape,
+    id: uid('i'), catalogId: c.id, name: c.name, shape: c.shape,
     x: x ?? room.width / 2, y: y ?? room.length / 2, rot: 0,
-    w: c.w, d: c.d, h: c.h, elev: c.elev, color: c.color,
-    price: c.price, status: 'planned', store: '', notes: '',
+    w: c.w, d: c.d, h: c.h, elev: c.elev || 0, color: c.color,
+    price: c.price || 0, status: 'planned', store: c.store || '', notes: '',
     opening: !!c.opening, flip: false,
   };
   if (it.opening) snapOpening(room, it, it.x, it.y);
   return it;
+}
+
+// Modelo de "Meus móveis" a partir de dados soltos (formulário, item ou arquivo).
+export function makeCustom(raw) {
+  return {
+    id: str(raw.id) && raw.id.startsWith('u') ? raw.id : uid('u'),
+    name: str(raw.name).trim() || 'Meu móvel',
+    shape: SHAPE_IDS.has(raw.shape) ? raw.shape : 'cabinet',
+    w: num(raw.w, 1, 0.02, 20), d: num(raw.d, 0.5, 0.01, 20), h: num(raw.h, 0.75, 0.005, 10),
+    elev: num(raw.elev, 0, 0, 10), color: color(raw.color, '#a27d58'),
+    price: num(raw.price, 0, 0), store: str(raw.store), custom: true,
+  };
 }
 
 export function createProject() {
@@ -64,7 +77,7 @@ export function createProject() {
   add('planta', 4.25, 0.35);
   add('luminaria', 0.35, 3.45);
   r.extras.push({ id: uid('e'), desc: 'Iluminação (spots e instalação)', value: 800, status: 'planned' });
-  return { version: 1, name: 'Meu apartamento', budgetGoal: 25000, activeRoom: r.id, rooms: [r] };
+  return { version: 1, name: 'Meu apartamento', budgetGoal: 25000, activeRoom: r.id, rooms: [r], custom: [] };
 }
 
 // ---------- Geometria ----------
@@ -333,8 +346,8 @@ export function deserialize(text) {
     for (const i of Array.isArray(r.items) ? r.items : []) {
       const c = CATALOG_BY_ID.get(i.catalogId);
       const it = {
-        id: str(i.id) || uid('i'), catalogId: c ? i.catalogId : 'gabinete', name: str(i.name, c?.name || 'Item'),
-        shape: str(i.shape, c?.shape || 'cabinet'),
+        id: str(i.id) || uid('i'), catalogId: str(i.catalogId, 'custom'), name: str(i.name, c?.name || 'Item'),
+        shape: SHAPE_IDS.has(i.shape) || (c && c.shape === i.shape) ? i.shape : c?.shape || 'cabinet',
         x: num(i.x, room.width / 2), y: num(i.y, room.length / 2), rot: num(i.rot, 0) % 360,
         w: num(i.w, c?.w ?? 1, 0.02, 20), d: num(i.d, c?.d ?? 1, 0.01, 20), h: num(i.h, c?.h ?? 1, 0.005, 10),
         elev: num(i.elev, 0, 0, 10), color: color(i.color, c?.color || '#cccccc'),
@@ -351,5 +364,6 @@ export function deserialize(text) {
   });
   if (!rooms.length) rooms.push(createRoom('Sala'));
   const active = rooms.some((r) => r.id === raw.activeRoom) ? raw.activeRoom : rooms[0].id;
-  return { version: 1, name: str(raw.name, 'Projeto'), budgetGoal: num(raw.budgetGoal, 0, 0), activeRoom: active, rooms };
+  const custom = (Array.isArray(raw.custom) ? raw.custom : []).map(makeCustom);
+  return { version: 1, name: str(raw.name, 'Projeto'), budgetGoal: num(raw.budgetGoal, 0, 0), activeRoom: active, rooms, custom };
 }

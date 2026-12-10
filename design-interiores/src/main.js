@@ -1,8 +1,8 @@
 // Interface: liga catálogo, planta 2D, 3D, propriedades e orçamento.
-import { CATALOG, CATEGORIES, FLOOR_SWATCHES, WALL_SWATCHES, PALETTES } from './data/catalog.js';
+import { CATALOG, CATEGORIES, FLOOR_SWATCHES, WALL_SWATCHES, PALETTES, SHAPES } from './data/catalog.js';
 import {
   createProject, createRoom, createItem, checkRoom, resnapOpenings, snapOpening, projectBudget, budgetCSV,
-  serialize, deserialize, floorArea, wallArea, fmtNum, fmtBRL, uid, STATUS, findFreeSpot,
+  serialize, deserialize, floorArea, wallArea, fmtNum, fmtBRL, uid, STATUS, findFreeSpot, makeCustom,
 } from './model.js';
 import { loadProject, saveProject } from './storage.js';
 import { Plan2D } from './plan2d.js';
@@ -80,15 +80,17 @@ function doRedo() { if (!redo.length) return toast('Nada para refazer'); undo.pu
 function renderAll() {
   issues = checkRoom(room());
   $('projName').value = project.name;
-  renderRooms(); fillRoomForm(); renderBudget(); refreshSelection(); renderStatus();
+  renderRooms(); fillRoomForm(); renderBudget(); renderCatalog(); refreshSelection(); renderStatus();
   plan.draw(); schedule3d();
 }
 
 // ---------- Itens ----------
 const isRug = (it) => it.shape === 'rug';
-function addItem(catId, x, y) {
+// Aceita id do catálogo, id de "Meus móveis" ou um modelo.
+function addItem(src, x, y) {
   const r = room();
-  const it = createItem(catId, r, x, y);
+  if (typeof src === 'string') src = (project.custom || []).find((c) => c.id === src) || src;
+  const it = createItem(src, r, x, y);
   if (x == null && !it.opening && !isRug(it)) { // procura um espaço livre
     const spot = findFreeSpot(r, it);
     if (spot) [it.x, it.y] = spot; else toast('Sem espaço livre: o item ficou no centro');
@@ -238,25 +240,87 @@ function renderCatalog() {
   const q = $('catSearch').value.trim().toLowerCase();
   const box = $('catalogList');
   box.replaceChildren();
+  const mine = (project.custom || []).filter((c) => !q || c.name.toLowerCase().includes(q));
+  if (mine.length || !q) {
+    const det = el('details', { className: 'cat-group mine', open: true }, el('summary', { textContent: `Meus móveis (${mine.length})` }));
+    if (!mine.length) det.append(el('p', { className: 'hint', textContent: 'Cadastre seus móveis com as medidas reais em "+ Meu móvel" ou salve um item editado.' }));
+    for (const c of mine) det.append(catButton(c, true));
+    box.append(det);
+  }
   for (const cat of CATEGORIES) {
     const items = CATALOG.filter((c) => c.cat === cat.id && (!q || c.name.toLowerCase().includes(q)));
     if (!items.length) continue;
     const det = el('details', { className: 'cat-group', open: !!q || cat.id === 'sala' },
       el('summary', { textContent: `${cat.name} (${items.length})` }));
-    for (const c of items) {
-      const sw = el('span', { className: 'sw' }); sw.style.background = c.color;
-      const b = el('button', { className: 'cat-item', draggable: true, title: `${c.name} — ${fmtBRL(c.price)}` },
-        sw, el('span', { className: 'nm', textContent: c.name }),
-        el('span', { className: 'dim', textContent: `${Math.round(c.w * 100)}×${Math.round(c.d * 100)}` }));
-      b.onclick = () => addItem(c.id);
-      b.ondragstart = (e) => { e.dataTransfer.setData('text/catalog', c.id); e.dataTransfer.effectAllowed = 'copy'; };
-      det.append(b);
-    }
+    for (const c of items) det.append(catButton(c, false));
     box.append(det);
   }
   if (!box.children.length) box.append(el('p', { className: 'hint', textContent: 'Nada encontrado.' }));
 }
 $('catSearch').addEventListener('input', renderCatalog);
+
+function catButton(c, mine) {
+  const sw = el('span', { className: 'sw' }); sw.style.background = c.color;
+  const b = el('div', { className: 'cat-item', draggable: true, tabIndex: 0, role: 'button', title: `${c.name} — ${fmtBRL(c.price || 0)}` },
+    sw, el('span', { className: 'nm', textContent: c.name }),
+    el('span', { className: 'dim', textContent: `${Math.round(c.w * 100)}×${Math.round(c.d * 100)}` }));
+  if (mine) {
+    const ed = el('span', { textContent: '✎', title: 'Editar' }), rm = el('span', { textContent: '✕', title: 'Remover de Meus móveis' });
+    ed.onclick = (e) => { e.stopPropagation(); openMine(c); };
+    rm.onclick = async (e) => {
+      e.stopPropagation();
+      if (!(await ask(`Remover "${c.name}" de Meus móveis?`, 'Os itens já colocados nos ambientes continuam lá.'))) return;
+      project.custom = project.custom.filter((x) => x !== c); changed(true); renderCatalog();
+    };
+    b.append(el('span', { className: 'acts' }, ed, rm));
+  }
+  b.onclick = () => addItem(c.id);
+  b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addItem(c.id); } };
+  b.ondragstart = (e) => { e.dataTransfer.setData('text/catalog', c.id); e.dataTransfer.effectAllowed = 'copy'; };
+  return b;
+}
+
+// ---------- Meus móveis ----------
+for (const [id, label] of SHAPES) $('mShape').append(el('option', { value: id, textContent: label }));
+let mineEditing = null;
+function openMine(tpl) {
+  mineEditing = tpl && tpl.custom ? tpl : null;
+  const t = tpl || { name: '', shape: 'table', w: 1.2, d: 0.6, h: 0.75, elev: 0, color: '#2f2f2f', price: 0, store: '' };
+  $('mineTitle').textContent = mineEditing ? 'Editar meu móvel' : 'Novo móvel meu';
+  $('mOk').textContent = mineEditing ? 'Salvar' : 'Salvar e adicionar';
+  $('mName').value = t.name;
+  $('mShape').value = [...$('mShape').options].some((o) => o.value === t.shape) ? t.shape : 'cabinet';
+  const cm = (v) => Math.round(v * 1000) / 10;
+  $('mW').value = cm(t.w); $('mD').value = cm(t.d); $('mH').value = cm(t.h); $('mE').value = cm(t.elev || 0);
+  $('mColor').value = t.color; $('mPrice').value = t.price || 0; $('mStore').value = t.store || '';
+  $('mineDlg').returnValue = '';
+  $('mineDlg').showModal();
+  $('mName').focus();
+}
+$('btnNewMine').onclick = () => openMine(null);
+$('mineDlg').addEventListener('close', () => {
+  if ($('mineDlg').returnValue !== 'ok') return;
+  const tpl = makeCustom({
+    id: mineEditing?.id, name: $('mName').value, shape: $('mShape').value,
+    w: $('mW').value / 100, d: $('mD').value / 100, h: $('mH').value / 100, elev: $('mE').value / 100,
+    color: $('mColor').value, price: $('mPrice').value, store: $('mStore').value.trim(),
+  });
+  project.custom = project.custom || [];
+  if (mineEditing) {
+    project.custom[project.custom.indexOf(mineEditing)] = tpl;
+    renderCatalog(); changed(true); toast(`"${tpl.name}" atualizado. Itens já colocados não mudam.`);
+  } else {
+    project.custom.push(tpl); renderCatalog(); addItem(tpl.id); toast(`"${tpl.name}" salvo em Meus móveis`);
+  }
+  mineEditing = null;
+});
+$('btnSaveMine').onclick = () => {
+  const it = selected(); if (!it || it.opening) return;
+  const tpl = makeCustom({ ...it, id: undefined });
+  project.custom = project.custom || [];
+  project.custom.push(tpl); it.catalogId = tpl.id;
+  renderCatalog(); changed(true); toast(`"${tpl.name}" salvo em Meus móveis`);
+};
 
 // ---------- Propriedades do item ----------
 const F = {
@@ -277,6 +341,7 @@ function fillItemForm(force) {
   $('iD').disabled = it.opening; $('iRot').disabled = it.opening;
   $('btnRotL').disabled = $('btnRotR').disabled = it.opening;
   $('btnFlip').hidden = !(it.shape === 'door');
+  $('btnSaveMine').hidden = it.opening;
   const list = issues.get(it.id) || [];
   $('iIssues').replaceChildren(...list.map((m) => el('div', { textContent: m })));
 }

@@ -484,6 +484,28 @@ function drawSymbol(c, it, lw) {
       rr(c, x + 0.08, y + 0.08, w - 0.16, d - 0.16, 0.2); c.fillStyle = '#eef4f6'; c.fill(); c.stroke();
       break;
     }
+    case 'monitor': case 'monitorc': {
+      // base do pé na frente, tela fina atrás (frente = +y)
+      const bw = Math.min(w * 0.45, 0.28), bd = Math.max(d * 0.75, 0.05);
+      box(-bw / 2, y + d - bd, bw, bd, light, 0.03);
+      c.lineWidth = 3 * lw; c.strokeStyle = '#111';
+      c.beginPath();
+      if (it.shape === 'monitorc') { c.moveTo(x, y + 0.035); c.quadraticCurveTo(0, y - 0.035, x + w, y + 0.035); }
+      else { c.moveTo(x, y + 0.02); c.lineTo(x + w, y + 0.02); }
+      c.stroke();
+      break;
+    }
+    case 'laptop': {
+      box(x, y + d * 0.1, w, d * 0.9, light, 0.015);
+      box(x + 0.02, y + d * 0.35, w - 0.04, d * 0.45, mid, 0.01);
+      c.lineWidth = 2.5 * lw; c.strokeStyle = '#222'; c.beginPath(); c.moveTo(x, y + d * 0.08); c.lineTo(x + w, y + d * 0.08); c.stroke();
+      break;
+    }
+    case 'pc': {
+      box(x, y, w, d, col, 0.01);
+      c.strokeStyle = light; c.beginPath(); c.moveTo(x + 0.03, y + d - 0.03); c.lineTo(x + w - 0.03, y + d - 0.03); c.stroke();
+      break;
+    }
     default:
       box(x, y, w, d, light, 0.02);
   }
