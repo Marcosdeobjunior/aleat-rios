@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Estúdio de Interiores</title>
+<meta name="claude:search" content="Sistema de design de interiores no navegador: desenhe cômodos em planta 2D em escala, arraste e gire móveis de um catálogo, coloque portas e janelas e veja tudo em 3D. Avisa quando um móvel encosta em outro ou bloqueia uma porta e soma o orçamento com piso, pintura e o que já foi comprado. Lembra um planejador de ambientes ou um editor de planta baixa com mobília.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="src/styles.css">
@@ -165,6 +166,15 @@
   </table>
   <p class="hint">Portas e janelas grudam na parede mais próxima. Móveis grudam na parede a menos de 8 cm. Contornos vermelhos indicam móvel fora do ambiente, encostando em outro ou bloqueando uma porta. O projeto é salvo sozinho no navegador.</p>
   <form method="dialog"><button>Fechar</button></form>
+</dialog>
+
+<dialog id="askDlg">
+  <form method="dialog">
+    <h2 id="askTitle"></h2>
+    <p id="askMsg" class="hint"></p>
+    <input id="askInput" autocomplete="off">
+    <div class="dlg-btns"><button value="ok" class="primary">OK</button><button value="cancel" formnovalidate>Cancelar</button></div>
+  </form>
 </dialog>
 
 <div id="printArea"></div>

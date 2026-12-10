@@ -190,6 +190,13 @@ dialog table { border-collapse: collapse; width: 100%; }
 dialog td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 dialog td:first-child { font-weight: 600; white-space: nowrap; }
 dialog form { margin-top: 14px; text-align: right; }
+#askDlg { width: min(400px, 92vw); }
+#askDlg form { margin: 0; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+#askDlg h2 { margin: 0; font-size: 18px; }
+#askDlg .hint { margin: 0; font-size: 13px; }
+.dlg-btns { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { background: #a9552f; border-color: #a9552f; }
 
 .toast {
   position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
