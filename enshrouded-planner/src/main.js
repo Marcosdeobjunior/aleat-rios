@@ -728,7 +728,8 @@ imageGen = initImageGen({
   siteInfo, newBuilding, bName, cellsOfBuilding, refreshBuildings: () => { renderBuildings(); save(); },
   setName: (n) => { state.name = n; $('name').value = n; save(); },
 });
-$('btnImage').onclick = () => imageGen.open();
+$('btnImage').onclick = () => imageGen.open('image');
+$('btnPrompt').onclick = () => imageGen.open('text');
 window.__planner = { world, view, state };
 const saved = store.loadCurrent();
 const localSavedAt = saved?.savedAt || 0;

@@ -27,7 +27,7 @@ export function initImageGen(app) {
   const gen = {
     files: {}, urls: {}, notes: '', detail: 'detailed', widthM: '', place: 'new',
     busy: false, ctl: null, last: null, lastInfo: null, status: '', chars: 0, started: 0, adjust: '',
-    sample: null, limits: null, ready: false,
+    sample: null, limits: null, ready: false, mode: 'image',
   };
 
   const isOpen = () => !$('modal').hidden && $('modal').dataset.kind === 'image';
@@ -75,24 +75,26 @@ export function initImageGen(app) {
     document.querySelector('#modal .card').classList.add('wide');
     const unavailable = gen.ready && !gen.sample;
     const noImg = gen.ready && gen.sample && !canImages();
-    $('modalTitle').textContent = 'Criar a partir de imagem';
+    const text = gen.mode === 'text';
+    $('modalTitle').textContent = text ? 'Criar a partir de texto' : 'Criar a partir de imagem';
     $('modalBody').innerHTML = `
-      <p>Coloque de 1 a 4 vistas da construção (fotos, prints do jogo, desenhos). O Claude analisa e monta a planta com blocos de 0,5 m e os materiais do jogo. Os lados sem imagem ele completa no mesmo estilo.</p>
+      <div class="seg small" id="genMode"><button data-m="image" class="${text ? '' : 'on'}">Com imagem</button><button data-m="text" class="${text ? 'on' : ''}">Só texto</button></div>
+      <p>${text ? 'Descreva a construção que você quer (tipo, tamanho, andares, materiais, estilo). O Claude monta a planta com blocos de 0,5 m e os materiais do jogo, e inventa no mesmo estilo o que você não disser.' : 'Coloque de 1 a 4 vistas da construção (fotos, prints do jogo, desenhos). O Claude analisa e monta a planta com blocos de 0,5 m e os materiais do jogo. Os lados sem imagem ele completa no mesmo estilo.'}</p>
       <p class="info">${esc(areaLine())}</p>
       ${!gen.ready ? '<p class="info">Conectando ao Claude…</p>' : ''}
       ${unavailable ? '<p class="info bad">Esta função só funciona com a planta aberta pelo Claude (claude.ai). Aqui você ainda pode colar um plano em JSON, no fim desta janela.</p>' : ''}
-      ${noImg ? '<p class="info bad">Esta visualização não consegue enviar imagens. Descreva a construção no campo de detalhes.</p>' : ''}
-      <div class="views">${SLOTS.map(slotHtml).join('')}</div>
-      <label class="field">Detalhes (opcional)
-        <textarea id="genNotes" rows="2" placeholder="Ex.: casa de 2 andares, base de pedra, telhado de palha">${esc(gen.notes)}</textarea>
+      ${noImg && !text ? '<p class="info bad">Esta visualização não consegue enviar imagens. Use "Só texto".</p>' : ''}
+      ${text ? '' : `<div class="views">${SLOTS.map(slotHtml).join('')}</div>`}
+      <label class="field">${text ? 'Descrição da construção' : 'Detalhes (opcional)'}
+        <textarea id="genNotes" rows="${text ? 5 : 2}" placeholder="${text ? 'Ex.: torre de vigia de pedra com 3 andares, escada interna, telhado cônico de telha escura e uma varanda de madeira no topo' : 'Ex.: casa de 2 andares, base de pedra, telhado de palha'}">${esc(gen.notes)}</textarea>
       </label>
       <div class="genrow">
-        <label class="field">Largura da frente (m, opcional)<input id="genWidth" type="number" min="1" max="80" step="0.5" value="${esc(gen.widthM)}"></label>
+        <label class="field">${text ? 'Largura (m, opcional)' : 'Largura da frente (m, opcional)'}<input id="genWidth" type="number" min="1" max="80" step="0.5" value="${esc(gen.widthM)}"></label>
         <label class="field">Nível de detalhe<select id="genDetail"><option value="detailed">Detalhado</option><option value="simple">Simples (mais rápido)</option></select></label>
         <label class="field">Ao gerar<select id="genPlace"><option value="new">Nova construção, num espaço livre</option><option value="replace">Substituir "${esc(app.bName(state.activeB))}"</option></select></label>
       </div>
       <div class="saverow">
-        <button class="primary" id="genGo" ${gen.busy || !gen.sample ? 'disabled' : ''}>Gerar planta</button>
+        <button class="primary" id="genGo" ${gen.busy || !gen.sample ? 'disabled' : ''}>${text ? 'Criar construção' : 'Gerar planta'}</button>
         <button id="genStop" ${gen.busy ? '' : 'hidden'}>Parar</button>
       </div>
       <p id="genStatus" class="info ${gen.statusCls || ''}">${gen.status}</p>
@@ -122,6 +124,7 @@ export function initImageGen(app) {
   }
 
   function bind() {
+    for (const b of document.querySelectorAll('#genMode button')) b.onclick = () => { if (gen.mode !== b.dataset.m) { gen.mode = b.dataset.m; render(); } };
     for (const slot of document.querySelectorAll('#modalBody .slot')) {
       const id = slot.dataset.view;
       slot.querySelector('input').onchange = (e) => { const f = e.target.files[0]; if (f) setFile(id, f); };
@@ -148,8 +151,9 @@ export function initImageGen(app) {
   }
 
   async function run(adjust) {
-    const views = SLOTS.map(([id]) => id).filter((id) => gen.files[id]);
-    if (!adjust && !views.length && !gen.notes.trim()) return setStatus('Coloque pelo menos uma imagem (ou descreva a construção nos detalhes).', 'bad');
+    // no modo texto as imagens carregadas antes ficam de fora
+    const views = gen.mode === 'text' ? [] : SLOTS.map(([id]) => id).filter((id) => gen.files[id]);
+    if (!adjust && !views.length && !gen.notes.trim()) return setStatus(gen.mode === 'text' ? 'Descreva a construção que você quer.' : 'Coloque pelo menos uma imagem (ou use "Só texto").', 'bad');
     if (views.length && !canImages()) return setStatus('Esta visualização não consegue enviar imagens.', 'bad');
     if (views.length > maxImages()) return setStatus(`Use no máximo ${maxImages()} imagens.`, 'bad');
     gen.busy = true;
@@ -159,7 +163,7 @@ export function initImageGen(app) {
     render();
     const timer = setInterval(() => {
       const s = Math.round((Date.now() - gen.started) / 1000);
-      setStatus(`<span class="spin"></span>${gen.chars ? `Montando a planta… ${gen.chars.toLocaleString('pt-BR')} caracteres recebidos` : adjust ? 'Ajustando a planta…' : 'Analisando as imagens…'} (${s} s). Costuma levar de 1 a 3 minutos.`);
+      setStatus(`<span class="spin"></span>${gen.chars ? `Montando a planta… ${gen.chars.toLocaleString('pt-BR')} caracteres recebidos` : adjust ? 'Ajustando a planta…' : views.length ? 'Analisando as imagens…' : 'Planejando a construção…'} (${s} s). Costuma levar de 1 a 3 minutos.`);
     }, 500);
     try {
       const prompt = buildPrompt({
@@ -248,7 +252,7 @@ export function initImageGen(app) {
   }
 
   return {
-    open: () => { $('modal').hidden = false; render(); },
+    open: (mode) => { if (mode) gen.mode = mode; $('modal').hidden = false; render(); },
     // outro projeto foi aberto: cancela a geração em andamento e esquece a anterior
     reset: () => { gen.ctl?.abort(); gen.bid = null; gen.last = null; gen.lastInfo = null; gen.status = ''; },
   };

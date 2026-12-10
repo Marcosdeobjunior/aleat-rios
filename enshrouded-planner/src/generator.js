@@ -226,7 +226,8 @@ export function buildPrompt({ views, notes, detail, widthM, prev, adjust, site }
   const mats = MATERIALS.map((m) => `${m.id} | ${m.pt} (${m.en}) | ${m.kind === 'roof' ? 'telhado' : 'bloco'} | cor ${m.base}`).join('\n');
   const imgs = views.map((v, i) => `Imagem ${i + 1}: ${VIEW_LABEL[v] || v}`).join('\n');
   const missing = ['front', 'right', 'back', 'left'].filter((v) => !views.includes(v));
-  return `Você converte imagens de uma construção numa planta de blocos para o jogo Enshrouded.
+  const textOnly = !views.length;
+  return `${textOnly ? 'Você cria, a partir de uma descrição em texto, a planta de blocos de uma construção para o jogo Enshrouded. Invente os detalhes que faltarem no estilo do jogo (fantasia medieval) e liste as escolhas em "assumptions".' : 'Você converte imagens de uma construção numa planta de blocos para o jogo Enshrouded.'}
 
 ESCALA DO JOGO
 - 1 bloco = 0,5 m. Uma pessoa tem ~1,8 m (≈4 blocos).
@@ -239,9 +240,9 @@ COORDENADAS (em blocos, inteiros)
 - x = largura (esquerda→direita para quem olha a FRENTE), y = altura (0 = chão), z = profundidade.
 - Os FUNDOS ficam em z = 0 e a FRENTE no maior z (a fachada principal aponta para +z).
 
-IMAGENS RECEBIDAS
+${textOnly ? 'SEM IMAGENS: monte a construção só pela descrição do usuário abaixo, com os quatro lados coerentes entre si.' : `IMAGENS RECEBIDAS
 ${imgs}
-${missing.length ? `Lados sem imagem: ${missing.join(', ')}. Complete esses lados de forma coerente com o estilo (simetria, mesmos materiais, telhado contínuo, uma porta nos fundos se fizer sentido).` : 'Os quatro lados foram enviados: respeite cada um.'}
+${missing.length ? `Lados sem imagem: ${missing.join(', ')}. Complete esses lados de forma coerente com o estilo (simetria, mesmos materiais, telhado contínuo, uma porta nos fundos se fizer sentido).` : 'Os quatro lados foram enviados: respeite cada um.'}`}
 
 MATERIAIS (use só estes ids; escolha o mais parecido com a cor/textura da imagem; telhados com materiais de telhado)
 ${mats}
