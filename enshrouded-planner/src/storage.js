@@ -1,6 +1,12 @@
 // Salvar/abrir projetos no navegador (localStorage). Materiais são gravados pelo id.
 import { MATERIALS, MAT_INDEX } from './data/materials.js';
 import { encode, decode, unkey } from './world.js';
+import { bOf, withB } from './buildings.js';
+
+// Formato v2: cada bloco = x, y, z, material, forma, rotação, construção (7 números).
+// v1 (sem construção) ainda abre: tudo vai para a construção 1.
+export const strideOf = (data) => (data?.v >= 2 ? 7 : 6);
+export const blockCount = (data) => Math.floor((data?.cells?.length || 0) / strideOf(data));
 
 const PREFIX = 'enshrouded-planner:v1:';
 const CURRENT = PREFIX + 'current';
@@ -16,9 +22,9 @@ export function serialize(world, meta) {
     const { m, s, r } = decode(v);
     const id = MATERIALS[m]?.id || MATERIALS[0].id;
     if (!used.has(id)) used.set(id, used.size);
-    cells.push(...unkey(k), used.get(id), s, r);
+    cells.push(...unkey(k), used.get(id), s, r, bOf(v));
   }
-  return { v: 1, ...meta, mats: [...used.keys()], cells, savedAt: Date.now() };
+  return { v: 2, ...meta, mats: [...used.keys()], cells, savedAt: Date.now() };
 }
 
 export function deserialize(data, world) {
@@ -26,9 +32,10 @@ export function deserialize(data, world) {
   if (!data || !Array.isArray(data.cells)) return null;
   const map = (data.mats || []).map((id) => MAT_INDEX.get(id) ?? 0);
   const edits = [];
-  for (let i = 0; i + 5 < data.cells.length; i += 6) {
-    const [x, y, z, m, s, r] = data.cells.slice(i, i + 6);
-    edits.push({ x, y, z, v: encode(map[m] ?? 0, s, r) });
+  const st = strideOf(data);
+  for (let i = 0; i + st <= data.cells.length; i += st) {
+    const [x, y, z, m, s, r, b] = data.cells.slice(i, i + st);
+    edits.push({ x, y, z, v: withB(encode(map[m] ?? 0, s, r), st === 7 ? b : 1) });
   }
   world.apply(edits, false);
   const { cells, mats, ...meta } = data;
@@ -49,7 +56,7 @@ function index() {
   idx = {};
   const old = read(LIST); // formato antigo: todos os projetos numa chave
   if (old) {
-    for (const [name, d] of Object.entries(old)) if (write(pkey(name), d)) idx[name] = { savedAt: d.savedAt, blocks: (d.cells?.length || 0) / 6 };
+    for (const [name, d] of Object.entries(old)) if (write(pkey(name), d)) idx[name] = { savedAt: d.savedAt, blocks: blockCount(d) };
     try { localStorage.removeItem(LIST); } catch {}
   }
   write(INDEX, idx);
@@ -62,7 +69,7 @@ export function listProjects() {
 export function saveProject(name, data) {
   if (!write(pkey(name), data)) return false;
   const idx = index();
-  idx[name] = { savedAt: data.savedAt, blocks: data.cells.length / 6 };
+  idx[name] = { savedAt: data.savedAt, blocks: blockCount(data) };
   return write(INDEX, idx);
 }
 export function loadProject(name) { return read(pkey(name)); }

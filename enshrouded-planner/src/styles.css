@@ -162,3 +162,15 @@ button.on, .seg button.on { background: var(--flame); color: var(--flame-ink); b
   .actions { margin-left: 0; flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* construções */
+.blist { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+.blist li { display: flex; gap: 4px; align-items: stretch; border: 1px solid var(--line); border-radius: 6px; padding: 3px; }
+.blist li.on { border-color: #b48cff; background: rgba(180, 140, 255, .08); }
+.blist .bname { flex: 1; text-align: left; background: none; border: 0; padding: 3px 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.blist .bname small { display: block; color: var(--mute); font-size: 11px; }
+.blist .bname em { display: block; color: #ff8a7e; font-style: normal; font-size: 11px; }
+.blist li > button:not(.bname) { width: 28px; padding: 0; display: grid; place-items: center; }
+.blist li > button svg { width: 16px; height: 16px; }
+.blist li > button.sure { background: #6b231d; color: #fff; }
+.blist .bren { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; color: inherit; }

@@ -9,13 +9,14 @@ import * as store from './storage.js';
 import { connectCloud, projectId, CURRENT_ID, cloudError } from './cloud.js';
 import { sampleHouse } from './sample.js';
 import { initImageGen } from './imagegen.js';
+import { bOf, withB, transformCells, occupancy, findSpot, maxFreeRect, MAX_BUILDINGS } from './buildings.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => n.toLocaleString('pt-BR');
 const meters = (b) => (b * V).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' m';
 const AREA = [0, 40, 80, 120, 160];
-const COLORS = { build: '#7cf0b0', erase: '#ff6b5e', paint: '#ffd166', pick: '#9ad1ff', altar: '#ffad42' };
+const COLORS = { build: '#7cf0b0', erase: '#ff6b5e', paint: '#ffd166', pick: '#9ad1ff', altar: '#ffad42', move: '#b48cff' };
 
 const state = {
   mode: 'build', group: 'marreta', tool: { marreta: 'wall', telhado: 'roof', voxel: 'v_cube' },
@@ -23,6 +24,10 @@ const state = {
   mat: { block: MAT_INDEX.get('refined_wood'), roof: MAT_INDEX.get('roof_tiles'), voxel: MAT_INDEX.get('regular_stone') },
   snap: true, floor: 0, floorH: 5, view: 'all', cam: '3d',
   altar: null, altarLevel: 1, areaUnit: 'blocks', showArea: true, name: 'Minha base',
+  // construções da planta: os blocos guardam o id; aqui ficam os nomes
+  buildings: [{ id: 1, name: 'Construção 1' }], activeB: 1, trash: {},
+  bstats: new Map(), // id -> { n, min, max, out }
+  move: null, // { b, cells (locais), rot, dy, w, d, base, ok }
 };
 
 const world = new World();
@@ -101,6 +106,7 @@ function refresh() {
   const t = curTool(), st = stamp(), d = stampSize(st);
   $('toolHint').textContent = t.hint;
   if (state.mode === 'altar') { $('sTool').textContent = 'Altar da Chama: clique onde ele vai ficar'; updateHover(); return; }
+  if (state.mode === 'move') { $('sTool').textContent = `Movendo "${bName(state.move.b)}": clique para soltar · R gira · PageUp/PageDown sobe/desce · Esc cancela`; updateHover(); return; }
   $('sTool').textContent = `${t.name}: ${d.w}×${d.h}×${d.d} blocos (${meters(d.w)} × ${meters(d.h)} × ${meters(d.d)}) · ${fmt(st.length)} blocos`;
   updateHover();
 }
@@ -130,6 +136,7 @@ function setFloor(n) {
 
 function updateSummary() {
   $('sumBlocks').textContent = fmt(world.size);
+  computeBStats();
   const b = world.bounds();
   $('sumSize').textContent = b ? `${meters(b.max[0] - b.min[0] + 1)} × ${meters(b.max[2] - b.min[2] + 1)} × ${meters(b.max[1] - b.min[1] + 1)} alt.` : '–';
 }
@@ -138,18 +145,183 @@ function updateAltar() {
   const side = AREA[state.altarLevel] * (state.areaUnit === 'blocks' ? V : 1);
   view.setAltar(state.altar, state.showArea ? side : 0);
   const info = $('altarInfo');
-  if (!state.altar) { info.textContent = 'Sem altar na planta. Clique em "Posicionar altar" e depois na cena.'; info.className = 'info'; return; }
+  if (!state.altar) { for (const st of state.bstats.values()) st.out = 0; renderBuildings(); info.textContent = 'Sem altar na planta. Clique em "Posicionar altar" e depois na cena.'; info.className = 'info'; return; }
   const a = state.altar, half = side / 2;
   const cx = (a.x + 0.5) * V, cy = a.y * V, cz = (a.z + 0.5) * V;
   let out = 0;
-  for (const k of world.cells.keys()) {
+  for (const st of state.bstats.values()) st.out = 0;
+  for (const [k, v] of world.cells) {
     const [x, y, z] = unkey(k);
-    if (Math.abs((x + 0.5) * V - cx) > half || Math.abs((y + 0.5) * V - cy) > half || Math.abs((z + 0.5) * V - cz) > half) out++;
+    if (Math.abs((x + 0.5) * V - cx) > half || Math.abs((y + 0.5) * V - cy) > half || Math.abs((z + 0.5) * V - cz) > half) {
+      out++;
+      const st = state.bstats.get(bOf(v)); if (st) st.out++;
+    }
   }
+  renderBuildings();
   const sideTxt = side.toLocaleString('pt-BR');
   info.textContent = `Área de ${sideTxt} × ${sideTxt} × ${sideTxt} m centrada no altar. ` + (out ? `${fmt(out)} blocos ficam fora da área.` : 'Toda a base cabe na área.');
   info.className = 'info ' + (out ? 'bad' : 'ok');
 }
+
+// ---------- construções ----------
+const bName = (id) => state.buildings.find((b) => b.id === id)?.name || `Construção ${id}`;
+function computeBStats() {
+  const m = new Map();
+  for (const [k, v] of world.cells) {
+    const b = bOf(v);
+    let st = m.get(b);
+    const [x, y, z] = unkey(k);
+    if (!st) m.set(b, (st = { n: 0, min: [x, y, z], max: [x, y, z], out: 0 }));
+    st.n++;
+    if (x < st.min[0]) st.min[0] = x; if (y < st.min[1]) st.min[1] = y; if (z < st.min[2]) st.min[2] = z;
+    if (x > st.max[0]) st.max[0] = x; if (y > st.max[1]) st.max[1] = y; if (z > st.max[2]) st.max[2] = z;
+  }
+  for (const [id, old] of state.bstats) if (m.has(id)) m.get(id).out = old.out;
+  state.bstats = m;
+  // blocos que voltaram (desfazer) sem nome na lista ganham o nome antigo de volta
+  for (const id of m.keys()) if (!state.buildings.some((b) => b.id === id)) state.buildings.push({ id, name: state.trash[id] || `Construção ${id}` });
+  if (!state.buildings.some((b) => b.id === state.activeB)) state.activeB = state.buildings[0]?.id ?? newBuilding('Construção 1', false);
+  renderBuildings();
+}
+function newBuilding(name, select = true) {
+  let id = newFreeId();
+  if (id > MAX_BUILDINGS) { state.trash = {}; id = newFreeId(); } // reaproveita ids de construções excluídas
+  if (id > MAX_BUILDINGS) { flash(`Limite de ${MAX_BUILDINGS} construções por projeto`); return state.activeB; }
+  let nm = String(name).slice(0, 56) || `Construção ${id}`;
+  const taken = new Set(state.buildings.map((b) => b.name));
+  if (taken.has(nm)) { let n = 2; while (taken.has(`${nm} ${n}`)) n++; nm = `${nm} ${n}`; }
+  state.buildings.push({ id, name: nm });
+  if (select) state.activeB = id;
+  renderBuildings(); save();
+  return id;
+}
+const mNum = (b) => (b * V).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const sizeTxt = (st) => `${mNum(st.max[0] - st.min[0] + 1)} × ${mNum(st.max[2] - st.min[2] + 1)} m`;
+function renderBuildings() {
+  const ul = $('blist'); if (!ul) return;
+  ul.innerHTML = state.buildings.map((b) => {
+    const st = state.bstats.get(b.id);
+    const info = st ? `${fmt(st.n)} blocos · ${sizeTxt(st)}` : 'vazia';
+    const out = st?.out ? `<em>${fmt(st.out)} fora da área do altar</em>` : '';
+    return `<li class="${b.id === state.activeB ? 'on' : ''}" data-b="${b.id}">
+      <button class="bname" data-sel="${b.id}" title="Selecionar: os blocos novos entram nesta construção">${esc(b.name)}<small>${info}</small>${out}</button>
+      <button data-move="${b.id}" title="Mover ou girar a construção inteira (M)" ${st ? '' : 'disabled'} aria-label="Mover ${esc(b.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button data-ren="${b.id}" title="Renomear" aria-label="Renomear ${esc(b.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+      <button class="danger" data-del="${b.id}" title="Excluir a construção e os blocos dela" aria-label="Excluir ${esc(b.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    </li>`;
+  }).join('');
+  const st = state.bstats.get(state.activeB);
+  view.setSelection(state.buildings.length > 1 && st ? st : null);
+}
+function cellsOfBuilding(id) {
+  const out = [];
+  for (const [k, v] of world.cells) if (bOf(v) === id) { const [x, y, z] = unkey(k); out.push({ x, y, z, v }); }
+  return out;
+}
+function deleteBuilding(id) {
+  const cells = cellsOfBuilding(id);
+  const b = state.buildings.find((x) => x.id === id);
+  state.trash[id] = b?.name || `Construção ${id}`;
+  state.buildings = state.buildings.filter((x) => x.id !== id);
+  if (!state.buildings.length) state.buildings.push({ id: newFreeId(), name: 'Construção 1' });
+  if (state.activeB === id) state.activeB = state.buildings[0].id;
+  if (cells.length) world.apply(cells.map((c) => ({ x: c.x, y: c.y, z: c.z, v: undefined })));
+  else { renderBuildings(); save(); }
+  flash(`Construção "${state.trash[id]}" excluída${cells.length ? ' (Ctrl+Z traz de volta)' : ''}`);
+}
+function newFreeId() { let id = 1; while (state.bstats.has(id) || state.trash[id] || state.buildings.some((b) => b.id === id)) id++; return id; }
+// Terreno disponível (em blocos): área do altar, construções existentes
+// (menos a `exclude`) e o maior espaço livre. Usado pela geração com o Claude.
+function siteInfo(exclude = null) {
+  const a = state.altar;
+  let region, sideB = null, near;
+  if (a) {
+    sideB = AREA[state.altarLevel] * (state.areaUnit === 'blocks' ? 1 : 2);
+    const half = Math.floor(sideB / 2);
+    region = { x0: a.x - half, z0: a.z - half, w: sideB, d: sideB };
+    near = [a.x, a.z];
+  } else {
+    const t = state.cam === 'top' ? view.topControls.target : view.controls.target;
+    near = [Math.floor(t.x / V), Math.floor(t.z / V)];
+    region = { x0: near[0] - 120, z0: near[1] - 120, w: 240, d: 240 };
+  }
+  const cols = [];
+  for (const [k, v] of world.cells) { if (bOf(v) === exclude) continue; const [x, , z] = unkey(k); cols.push([x, z]); }
+  if (a) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) cols.push([a.x + i, a.z + j]); // o próprio altar
+  const occ = occupancy(region, cols);
+  const others = state.buildings.filter((b) => b.id !== exclude && state.bstats.get(b.id)).map((b) => {
+    const st = state.bstats.get(b.id);
+    return { name: b.name, w: st.max[0] - st.min[0] + 1, d: st.max[2] - st.min[2] + 1, h: st.max[1] - st.min[1] + 1 };
+  });
+  return { sideB, maxH: sideB ? Math.floor(sideB / 2) : null, baseY: a ? a.y : workY(), occ, free: maxFreeRect(occ), others, near };
+}
+function selectBuilding(id) { state.activeB = id; renderBuildings(); save(); }
+
+$('blist').addEventListener('click', (e) => {
+  const btn = e.target.closest('button'); if (!btn || btn.disabled) return;
+  const d = btn.dataset;
+  if (d.sel) selectBuilding(+d.sel);
+  else if (d.move) startMove(+d.move);
+  else if (d.ren) {
+    const li = btn.closest('li'); const id = +d.ren;
+    const nameBtn = li.querySelector('.bname');
+    const input = document.createElement('input');
+    input.className = 'bren'; input.maxLength = 60; input.value = bName(id); input.setAttribute('aria-label', 'Novo nome');
+    nameBtn.replaceWith(input); input.focus(); input.select();
+    const done = (ok) => { if (ok && input.value.trim()) { state.buildings.find((b) => b.id === id).name = input.value.trim().slice(0, 60); save(); } renderBuildings(); };
+    input.onkeydown = (ev) => { if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') { ev.stopPropagation(); done(false); } };
+    input.onblur = () => done(true);
+  } else if (d.del) {
+    if (btn.dataset.sure) deleteBuilding(+d.del);
+    else { btn.dataset.sure = '1'; btn.classList.add('sure'); btn.title = 'Clique de novo para confirmar'; btn.setAttribute('aria-label', 'Confirmar exclusão'); setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.classList.remove('sure'); } }, 3000); }
+  }
+});
+$('bNew').onclick = () => { const id = newBuilding(`Construção ${newFreeId()}`); flash(`"${bName(id)}" criada: os próximos blocos entram nela`); };
+
+// ----- mover / girar uma construção inteira -----
+function startMove(id) {
+  const cells = cellsOfBuilding(id);
+  if (!cells.length) return flash('Essa construção ainda não tem blocos');
+  const st = state.bstats.get(id);
+  state.move = { b: id, src: cells, base: st.min, rot: 0, dy: 0 };
+  prepMove();
+  state.mode = 'move'; drag = null;
+  refresh();
+}
+function prepMove() {
+  const mv = state.move;
+  mv.cells = transformCells(mv.src, mv.rot);
+  let w = 0, d = 0;
+  for (const c of mv.cells) { if (c.x + 1 > w) w = c.x + 1; if (c.z + 1 > d) d = c.z + 1; }
+  mv.w = w; mv.d = d;
+  view.setGhost(mv.cells.map((c) => ({ x: c.x, y: c.y, z: c.z, code: c.v })), COLORS.move);
+  view.moveGhost(-9999, -9999, -9999);
+}
+function movePlacement() {
+  const mv = state.move;
+  const y = mv.base[1] + mv.dy;
+  const pt = pointer && view.rayToAxisPlane(pointer.x, pointer.y, 1, y * V);
+  if (!pt) return null;
+  let x = Math.round(pt[0] / V - mv.w / 2), z = Math.round(pt[2] / V - mv.d / 2);
+  if (state.snap) { // mantém o mesmo alinhamento com a grade de 2 m que a construção já tinha
+    const ox = ((mv.base[0] % 4) + 4) % 4, oz = ((mv.base[2] % 4) + 4) % 4;
+    x = Math.round((x - ox) / 4) * 4 + ox; z = Math.round((z - oz) / 4) * 4 + oz;
+  }
+  let hit = 0;
+  for (const c of mv.cells) { const v = world.get(c.x + x, c.y + y, c.z + z); if (v !== undefined && bOf(v) !== mv.b) hit++; }
+  return { x, y, z, hit };
+}
+function finishMove(p) {
+  const mv = state.move;
+  if (p.hit) return flash(`Não dá para soltar aqui: encostaria em ${fmt(p.hit)} blocos de outra construção`);
+  const edits = mv.src.map((c) => ({ x: c.x, y: c.y, z: c.z, v: undefined }));
+  for (const c of mv.cells) edits.push({ x: c.x + p.x, y: c.y + p.y, z: c.z + p.z, v: c.v });
+  const name = bName(mv.b);
+  cancelMove();
+  world.apply(edits);
+  flash(`"${name}" movida (Ctrl+Z desfaz)`);
+}
+function cancelMove() { state.move = null; state.mode = 'build'; view.setGhost(null); refresh(); }
 
 // ---------- posicionamento ----------
 let pointer = null;
@@ -222,6 +394,14 @@ function cellsFor(tiles, st) {
 }
 
 function updateHover() {
+  if (state.mode === 'move') {
+    const p = movePlacement();
+    if (!p) { view.moveGhost(-9999, -9999, -9999); return; }
+    view.moveGhost(p.x, p.y, p.z, p.hit ? COLORS.erase : COLORS.move);
+    const ref = state.altar || { x: 0, y: 0, z: 0 };
+    $('sCursor').textContent = `Canto da construção ${state.altar ? '(a partir do altar)' : '(a partir da origem)'}: X ${p.x - ref.x} · Y ${p.y - ref.y} · Z ${p.z - ref.z} blocos` + (p.hit ? ` · encosta em ${fmt(p.hit)} blocos de outra construção` : '');
+    return;
+  }
   const p = placement();
   if (!p || p.empty) {
     view.setGhost(null);
@@ -244,11 +424,11 @@ function commit(tiles, st) {
   const m = curMat();
   for (const o of tiles) for (const c of st) {
     const x = o[0] + c.x, y = o[1] + c.y, z = o[2] + c.z;
-    if (state.mode === 'build') { edits.push({ x, y, z, v: encode(m, c.s, c.r) }); continue; }
+    if (state.mode === 'build') { edits.push({ x, y, z, v: withB(encode(m, c.s, c.r), state.activeB) }); continue; }
     const cur = world.get(x, y, z);
     if (cur === undefined) continue;
     if (state.mode === 'erase') edits.push({ x, y, z, v: undefined });
-    else if (state.mode === 'paint') { const d = decode(cur); edits.push({ x, y, z, v: encode(m, d.s, d.r) }); }
+    else if (state.mode === 'paint') { const d = decode(cur); edits.push({ x, y, z, v: withB(encode(m, d.s, d.r), bOf(cur)) }); }
   }
   const n = world.apply(edits);
   if (n) flash(`${{ build: 'Construídos', erase: 'Apagados', paint: 'Pintados' }[state.mode]} ${fmt(n)} blocos`);
@@ -270,11 +450,12 @@ function pickMaterial(cell) {
 const canvas = $('c');
 const ndc = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1 }; };
 canvas.addEventListener('pointermove', (e) => { pointer = ndc(e); updateHover(); });
-canvas.addEventListener('pointerleave', () => { if (!drag) { pointer = null; view.setGhost(null); } });
+canvas.addEventListener('pointerleave', () => { if (state.mode === 'move') { pointer = null; view.moveGhost(-9999, -9999, -9999); return; } if (!drag) { pointer = null; view.setGhost(null); } });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   pointer = ndc(e);
+  if (state.mode === 'move') { const mp = movePlacement(); if (mp) finishMove(mp); return; }
   const p = placement();
   if (!p || p.empty) return;
   if (state.mode === 'pick') return pickMaterial(p.hit.cell);
@@ -296,14 +477,14 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 // ---------- controles ----------
-function setMode(m) { state.mode = m; drag = null; refresh(); }
+function setMode(m) { if (state.mode === 'move') { state.move = null; view.setGhost(null); } state.mode = m; drag = null; refresh(); }
 $('modes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
-$('groups').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.group = b.dataset.group; if (state.mode === 'altar' || state.mode === 'pick') state.mode = 'build'; refresh(); });
-$('tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.tool[state.group] = b.dataset.tool; if (state.mode === 'altar' || state.mode === 'pick') state.mode = 'build'; refresh(); });
+$('groups').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.group = b.dataset.group; if (state.mode !== 'build' && state.mode !== 'erase' && state.mode !== 'paint') setMode('build'); refresh(); });
+$('tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.tool[state.group] = b.dataset.tool; if (state.mode !== 'build' && state.mode !== 'erase' && state.mode !== 'paint') setMode('build'); refresh(); });
 $('size').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state.size = +b.dataset.size; refresh(); } });
 $('brush').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state.brush = +b.dataset.brush; refresh(); } });
-$('btnRot').onclick = () => { state.rot = (state.rot + 1) & 3; refresh(); };
-$('palette').addEventListener('click', (e) => { const b = e.target.closest('.mat'); if (!b) return; state.mat[matKind()] = +b.dataset.mat; if (state.mode === 'pick' || state.mode === 'altar') state.mode = 'build'; refresh(); });
+$('btnRot').onclick = () => { if (state.mode === 'move') { state.move.rot = (state.move.rot + 1) & 3; prepMove(); refresh(); return; } state.rot = (state.rot + 1) & 3; refresh(); };
+$('palette').addEventListener('click', (e) => { const b = e.target.closest('.mat'); if (!b) return; state.mat[matKind()] = +b.dataset.mat; if (state.mode !== 'build' && state.mode !== 'erase' && state.mode !== 'paint') setMode('build'); refresh(); });
 $('matSearch').addEventListener('input', renderPalette);
 $('floorUp').onclick = () => setFloor(state.floor + 1);
 $('floorDown').onclick = () => setFloor(state.floor - 1);
@@ -318,19 +499,27 @@ $('btnAltarDel').onclick = () => { state.altar = null; updateAltar(); save(); };
 $('altarLevel').onchange = (e) => { state.altarLevel = +e.target.value; updateAltar(); save(); };
 $('areaUnit').onchange = (e) => { state.areaUnit = e.target.value; updateAltar(); save(); };
 $('showArea').onchange = (e) => { state.showArea = e.target.checked; updateAltar(); };
-$('btnUndo').onclick = () => world.undo() || flash('Nada para desfazer');
-$('btnRedo').onclick = () => world.redo() || flash('Nada para refazer');
+$('btnUndo').onclick = () => { if (state.mode === 'move') cancelMove(); world.undo() || flash('Nada para desfazer'); };
+$('btnRedo').onclick = () => { if (state.mode === 'move') cancelMove(); world.redo() || flash('Nada para refazer'); };
 $('name').addEventListener('input', (e) => { state.name = e.target.value; save(); });
 
 window.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, select, textarea')) return;
   const k = e.key.toLowerCase();
   if (!$('modal').hidden) { if (k === 'escape') closeModal(); return; }
+  if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y') && state.mode === 'move') cancelMove();
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? world.redo() : world.undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); world.redo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (state.mode === 'move') {
+    if (k === 'r') { state.move.rot = (state.move.rot + (e.shiftKey ? 3 : 1)) & 3; prepMove(); refresh(); return; }
+    if (k === 'pageup' || k === '+' || k === '=') { e.preventDefault(); state.move.dy++; updateHover(); return; }
+    if (k === 'pagedown' || k === '-') { e.preventDefault(); state.move.dy--; updateHover(); return; }
+    if (k === 'escape') { cancelMove(); flash('Movimento cancelado'); return; }
+  }
+  if (k === 'm') { startMove(state.activeB); return; }
   const tool = TOOLS.find((t) => t.key === k);
-  if (tool) { state.group = tool.group; state.tool[tool.group] = tool.id; if (state.mode === 'altar' || state.mode === 'pick') state.mode = 'build'; refresh(); return; }
+  if (tool) { state.group = tool.group; state.tool[tool.group] = tool.id; if (state.mode !== 'build' && state.mode !== 'erase' && state.mode !== 'paint') setMode('build'); refresh(); return; }
   const pan = 1.5;
   switch (k) {
     case 'r': state.rot = (state.rot + (e.shiftKey ? 3 : 1)) & 3; refresh(); break;
@@ -378,6 +567,7 @@ function showHelp() {
     ['T', 'Alternar entre 3D e planta vista de cima.'],
     ['G', 'Ligar/desligar encaixe na grade de 2 m.'],
     ['F', 'Enquadrar a base inteira.'],
+    ['M', 'Mover a construção selecionada inteira. Enquanto move: R gira, PageUp/PageDown sobe ou desce, clique solta, Esc cancela.'],
     ['Ctrl+Z / Ctrl+Y', 'Desfazer / refazer.'],
   ];
   openModal('Como usar', `<p>Cada bloco da planta tem 0,5 m, a mesma unidade do Enshrouded. As peças da marreta de 2 m ocupam 4 blocos e as de 4 m ocupam 8. Para reproduzir no jogo, escolha o andar, use a vista "Só este andar" em planta e conte os blocos a partir do altar (as coordenadas aparecem na barra inferior).</p>
@@ -442,14 +632,14 @@ $('btnProjects').onclick = openProjects;
 $('btnNew').onclick = () => {
   openModal('Novo projeto', `<p>Isso limpa a cena atual. Se quiser guardar o que está aqui, salve antes em Projetos.</p>
   <div class="saverow"><button class="primary" id="newEmpty">Começar do zero</button><button id="newSample">Abrir o exemplo</button><button id="newCancel">Cancelar</button></div>`);
-  $('newEmpty').onclick = () => { loading = true; world.clear(); state.altar = null; state.name = 'Minha base'; $('name').value = state.name; afterLoad(); loading = false; edited = true; closeModal(); };
+  $('newEmpty').onclick = () => { loading = true; resetBuildings(); world.clear(); state.altar = null; state.name = 'Minha base'; $('name').value = state.name; afterLoad(); loading = false; edited = true; closeModal(); };
   $('newSample').onclick = () => { loadSample(); edited = true; closeModal(); };
   $('newCancel').onclick = closeModal;
 };
 
 // ---------- salvar / abrir ----------
 function snapshot() {
-  return store.serialize(world, { name: state.name, altar: state.altar, floorH: state.floorH, altarLevel: state.altarLevel, areaUnit: state.areaUnit });
+  return store.serialize(world, { name: state.name, altar: state.altar, floorH: state.floorH, altarLevel: state.altarLevel, areaUnit: state.areaUnit, buildings: state.buildings, activeB: state.activeB, trash: state.trash });
 }
 let saveTimer, cloudTimer;
 let saveWarned = false;
@@ -497,8 +687,18 @@ function afterLoad() {
   view.frame(world.bounds() || { min: [-8, 0, -8], max: [8, 4, 8] });
   save();
 }
+function resetBuildings(list, active) {
+  if (state.mode === 'move') { state.move = null; state.mode = 'build'; view.setGhost(null); }
+  state.buildings = Array.isArray(list) && list.length ? list.filter((b) => b && Number.isInteger(b.id)).map((b) => ({ id: b.id, name: String(b.name || `Construção ${b.id}`).slice(0, 60) })) : [{ id: 1, name: 'Construção 1' }];
+  if (!state.buildings.length) state.buildings = [{ id: 1, name: 'Construção 1' }];
+  state.activeB = state.buildings.some((b) => b.id === active) ? active : state.buildings[0].id;
+  state.trash = {};
+  state.bstats = new Map();
+}
 function loadData(data) {
   loading = true;
+  resetBuildings(data?.buildings, data?.activeB);
+  if (data?.trash && typeof data.trash === 'object') for (const [k, v] of Object.entries(data.trash)) if (+k > 0) state.trash[+k] = String(v).slice(0, 60);
   const meta = store.deserialize(data, world) || {};
   state.name = meta.name || 'Minha base';
   state.altar = meta.altar || null;
@@ -510,9 +710,10 @@ function loadData(data) {
 }
 function loadSample() {
   loading = true;
+  resetBuildings([{ id: 1, name: 'Casinha' }], 1);
   world.clear();
   const s = sampleHouse();
-  world.apply(s.edits, false);
+  world.apply(s.edits.map((e) => ({ ...e, v: withB(e.v, 1) })), false);
   state.altar = s.altar;
   state.name = 'Exemplo: casinha de 6 × 6 m';
   afterLoad();
@@ -524,6 +725,7 @@ world.onChange = () => { updateSummary(); clearTimeout(altarTimer); altarTimer =
 
 imageGen = initImageGen({
   $, world, view, state, openModal, flash, unkey,
+  siteInfo, newBuilding, bName, cellsOfBuilding, refreshBuildings: () => { renderBuildings(); save(); },
   setName: (n) => { state.name = n; $('name').value = n; save(); },
 });
 $('btnImage').onclick = () => imageGen.open();

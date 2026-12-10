@@ -107,6 +107,10 @@ export class SceneView {
     scene.add(this.ghost);
     this.ghostEdges = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#eafff2', transparent: true, opacity: 0.8 }));
     scene.add(this.ghostEdges);
+    // contorno da construção selecionada
+    this.selBox = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: '#b48cff', dashSize: 0.4, gapSize: 0.25, transparent: true, opacity: 0.9 }));
+    this.selBox.renderOrder = 11;
+    scene.add(this.selBox);
 
     // grade
     this.grid = new THREE.Group();
@@ -230,6 +234,8 @@ export class SceneView {
     this.ghost.clear();
     this.ghostEdges.geometry.dispose();
     this.ghostEdges.geometry = new THREE.BufferGeometry();
+    this.ghost.position.set(0, 0, 0);
+    this.ghostEdges.position.set(0, 0, 0);
     if (!cells || !cells.length) return;
     this.ghostMat.color.set(color);
     const map = new Map();
@@ -252,6 +258,25 @@ export class SceneView {
     bx.translate(((mn[0] + mx[0]) / 2) * V, ((mn[1] + mx[1]) / 2) * V, ((mn[2] + mx[2]) / 2) * V);
     this.ghostEdges.geometry = new THREE.EdgesGeometry(bx);
     this.ghostEdges.material.color.set(color);
+  }
+
+  // Desloca a prévia já montada (em blocos), sem refazer a malha: usado ao mover construções.
+  moveGhost(dx, dy, dz, color) {
+    this.ghost.position.set(dx * V, dy * V, dz * V);
+    this.ghostEdges.position.copy(this.ghost.position);
+    if (color) { this.ghostMat.color.set(color); this.ghostEdges.material.color.set(color); }
+  }
+
+  // Caixa tracejada em volta da construção selecionada (bounds em blocos, ou null).
+  setSelection(b) {
+    this.selBox.geometry.dispose();
+    this.selBox.geometry = new THREE.BufferGeometry();
+    if (!b) return;
+    const pad = 0.06;
+    const bx = new THREE.BoxGeometry((b.max[0] - b.min[0] + 1) * V + pad, (b.max[1] - b.min[1] + 1) * V + pad, (b.max[2] - b.min[2] + 1) * V + pad);
+    bx.translate((b.min[0] + b.max[0] + 1) / 2 * V, (b.min[1] + b.max[1] + 1) / 2 * V, (b.min[2] + b.max[2] + 1) / 2 * V);
+    this.selBox.geometry = new THREE.EdgesGeometry(bx);
+    this.selBox.computeLineDistances();
   }
 
   // Raio do cursor: retorna o bloco atingido e a normal, ou o ponto no plano de trabalho.

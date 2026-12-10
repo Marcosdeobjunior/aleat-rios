@@ -3,25 +3,28 @@
 // documento de resumo + pedaços (chunks) com os blocos compactados, porque
 // um documento aceita no máximo 256 KiB.
 
+import { strideOf } from './storage.js';
+
 // ---------- compactação (pura, testada em tests/) ----------
 // Os blocos viram "corridas" ao longo do eixo x: blocos vizinhos iguais
-// formam uma corrida só. Cada corrida ocupa 9 bytes:
-// x, y, z (int16), comprimento (uint8), material (uint8), forma*4+rotação (uint8).
-const REC = 9;
+// formam uma corrida só. Cada corrida ocupa 10 bytes (formato 2):
+// x, y, z (int16), comprimento, material, forma*4+rotação, construção (uint8).
+// O formato 1 (9 bytes, sem construção) ainda é lido.
+const REC = 10;
 const CHUNK_RUNS = 18000; // ~162 KB binários, ~216 KB em base64 por pedaço
 export const MAX_CHUNKS = 40;
 
 export function packCells(cells) {
-  const n = Math.floor(cells.length / 6);
-  const idx = Array.from({ length: n }, (_, i) => i * 6);
+  const n = Math.floor(cells.length / 7);
+  const idx = Array.from({ length: n }, (_, i) => i * 7);
   idx.sort((a, b) => cells[a + 1] - cells[b + 1] || cells[a + 2] - cells[b + 2] || cells[a] - cells[b]);
   const runs = [];
   let cur = null;
   for (const i of idx) {
-    const [x, y, z, m, s, r] = [cells[i], cells[i + 1], cells[i + 2], cells[i + 3], cells[i + 4], cells[i + 5]];
+    const [x, y, z, m, s, r, b] = cells.slice(i, i + 7);
     const sr = s * 4 + r;
-    if (cur && cur.y === y && cur.z === z && cur.x + cur.len === x && cur.m === m && cur.sr === sr && cur.len < 255) { cur.len++; continue; }
-    cur = { x, y, z, len: 1, m, sr };
+    if (cur && cur.y === y && cur.z === z && cur.x + cur.len === x && cur.m === m && cur.sr === sr && cur.b === b && cur.len < 255) { cur.len++; continue; }
+    cur = { x, y, z, len: 1, m, sr, b };
     runs.push(cur);
   }
   const parts = [];
@@ -31,7 +34,7 @@ export function packCells(cells) {
     slice.forEach((r, j) => {
       const o = j * REC;
       buf.setInt16(o, r.x); buf.setInt16(o + 2, r.y); buf.setInt16(o + 4, r.z);
-      buf.setUint8(o + 6, r.len); buf.setUint8(o + 7, r.m); buf.setUint8(o + 8, r.sr);
+      buf.setUint8(o + 6, r.len); buf.setUint8(o + 7, r.m); buf.setUint8(o + 8, r.sr); buf.setUint8(o + 9, r.b);
     });
     parts.push(toB64(new Uint8Array(buf.buffer)));
     if (!runs.length) break;
@@ -39,15 +42,16 @@ export function packCells(cells) {
   return parts;
 }
 
-export function unpackCells(parts) {
+export function unpackCells(parts, fmt = 2) {
+  const REC = fmt >= 2 ? 10 : 9;
   const cells = [];
   for (const p of parts) {
     const bytes = fromB64(p);
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     for (let o = 0; o + REC <= bytes.length; o += REC) {
       const x = dv.getInt16(o), y = dv.getInt16(o + 2), z = dv.getInt16(o + 4);
-      const len = dv.getUint8(o + 6), m = dv.getUint8(o + 7), sr = dv.getUint8(o + 8);
-      for (let k = 0; k < len; k++) cells.push(x + k, y, z, m, sr >> 2, sr & 3);
+      const len = dv.getUint8(o + 6), m = dv.getUint8(o + 7), sr = dv.getUint8(o + 8), b = REC === 10 ? dv.getUint8(o + 9) : 1;
+      for (let k = 0; k < len; k++) cells.push(x + k, y, z, m, sr >> 2, sr & 3, b);
     }
   }
   return cells;
@@ -112,8 +116,8 @@ export class Cloud {
     const meta = m.data();
     const parts = await withTimeout(Promise.all(Array.from({ length: meta.chunks }, (_, i) => this.chunk(id, i).get())));
     if (parts.some((p) => !p.exists || p.data().gen !== meta.gen)) throw { code: 'incomplete' };
-    const { kind, chunks, gen, ...rest } = meta;
-    return { found: true, data: { ...rest, cells: unpackCells(parts.map((p) => p.data().b)) } };
+    const { kind, chunks, gen, fmt, ...rest } = meta;
+    return { found: true, data: { ...rest, v: 2, cells: unpackCells(parts.map((p) => p.data().b), fmt || 1) } };
   }
 
   // Grava; se já houver gravação em andamento deste id, guarda só a mais nova.
@@ -137,14 +141,19 @@ export class Cloud {
   }
 
   async _write(id, data, kind) {
-    const { cells, ...rest } = data;
+    let { cells, ...rest } = data;
+    if (strideOf(data) === 6) { // projeto antigo: põe tudo na construção 1
+      const c7 = [];
+      for (let i = 0; i + 6 <= cells.length; i += 6) c7.push(...cells.slice(i, i + 6), 1);
+      cells = c7;
+    }
     const parts = packCells(cells || []);
     if (parts.length > MAX_CHUNKS) throw { code: 'too_big' };
     const old = await this.meta(id).get().catch(() => null);
     const oldChunks = old?.exists ? old.data().chunks || 0 : 0;
     const gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     for (let i = 0; i < parts.length; i++) await retry(() => this.chunk(id, i).set({ gen, b: parts[i] }));
-    await retry(() => this.meta(id).set(clean({ ...rest, kind, gen, chunks: parts.length, blocks: (cells?.length || 0) / 6 })));
+    await retry(() => this.meta(id).set(clean({ ...rest, kind, gen, fmt: 2, v: 2, chunks: parts.length, blocks: (cells?.length || 0) / 7 })));
     for (let i = parts.length; i < oldChunks; i++) await this.chunk(id, i).delete().catch(() => {});
   }
 
