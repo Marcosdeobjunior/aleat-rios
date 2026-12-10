@@ -122,3 +122,72 @@ test('gerador: altura informada considera o chão', () => {
   const { cells } = planToCells({ ops: [{ op: 'box', from: [0, 3, 0], size: [2, 2, 2], mat: 'castle' }] });
   assert.deepEqual(normalize(cells).size, [2, 5, 2]);
 });
+
+// ---------- conta (compactação) ----------
+import { packCells, unpackCells, projectId } from '../src/cloud.js';
+
+test('compactação da conta: ida e volta e tamanho', () => {
+  const cells = [];
+  for (let x = -40; x < 40; x++) for (let z = -40; z < 40; z++) cells.push(x, 0, z, 1, 0, 0, 1); // piso 80x80
+  cells.push(5, 3, 2, 7, 1, 3, 2, -2000, 1999, 7, 2, 3, 1, 250);
+  const parts = packCells(cells);
+  assert.equal(parts.length, 1);
+  assert.ok(parts[0].length < 2000, 'piso vira poucas corridas');
+  const back = unpackCells(parts);
+  const norm = (a) => { const out = []; for (let i = 0; i < a.length; i += 7) out.push(a.slice(i, i + 7).join(',')); return out.sort(); };
+  assert.deepEqual(norm(back), norm(cells));
+  assert.deepEqual(unpackCells(packCells([])), []);
+});
+
+test('compactação da conta: base grande divide em pedaços < 256 KiB', () => {
+  const cells = [];
+  for (let i = 0; i < 60000; i++) cells.push((i % 300) * 2, Math.floor(i / 90000), Math.floor(i / 300), i % 5, i % 4, (i >> 2) % 4, 1 + (i % 3));
+  const parts = packCells(cells);
+  assert.ok(parts.length >= 2);
+  for (const p of parts) assert.ok(JSON.stringify({ gen: 'x', b: p }).length < 256 * 1024);
+  assert.equal(unpackCells(parts).length, cells.length);
+});
+
+test('id de projeto segue a gramática de caminho', () => {
+  for (const n of ['Minha base', 'Casa/Torre 2 ção', '..', '😀 castelo']) assert.match(projectId(n), /^p_[A-Za-z0-9_-]+$/);
+  assert.notEqual(projectId('a'), projectId('b'));
+});
+
+// ---------- construções ----------
+import { withB, bOf, transformCells, occupancy, findSpot, maxFreeRect } from '../src/buildings.js';
+
+test('construção fica guardada no bloco e sobrevive a salvar/abrir', () => {
+  const w = new World();
+  w.apply([{ x: 0, y: 0, z: 0, v: withB(encode(3, 1, 2), 7) }, { x: 1, y: 0, z: 0, v: withB(encode(3, 0, 0), 2) }]);
+  assert.equal(bOf(w.get(0, 0, 0)), 7);
+  assert.deepEqual(decode(w.get(0, 0, 0)).m, 3);
+  assert.equal(decode(w.get(0, 0, 0)).s, 1);
+  const data = serialize(w, { name: 't' });
+  const w2 = new World(); deserialize(data, w2);
+  assert.equal(w2.get(0, 0, 0), w.get(0, 0, 0));
+  assert.equal(bOf(w2.get(1, 0, 0)), 2);
+  // formato antigo (v1, 6 números) vai para a construção 1
+  const w3 = new World(); deserialize({ v: 1, mats: ['wood'], cells: [4, 0, 4, 0, 0, 0] }, w3);
+  assert.equal(bOf(w3.get(4, 0, 4)), 1);
+});
+
+test('girar construção: 4 giros voltam ao original e a rotação acompanha', () => {
+  const src = [{ x: 10, y: 2, z: 5, v: withB(encode(1, 1, 0), 3) }, { x: 13, y: 2, z: 5, v: withB(encode(1, 0, 0), 3) }, { x: 10, y: 3, z: 6, v: withB(encode(1, 2, 3), 3) }];
+  const r1 = transformCells(src, 1);
+  assert.deepEqual(r1.map((c) => [c.x, c.z]).sort(), [[0, 0], [1, 0], [1, 3]].sort());
+  assert.equal(decode(r1[0].v).r, 1);
+  assert.equal(bOf(r1[0].v), 3);
+  const r4 = transformCells(src, 4, 10, 2, 5);
+  assert.deepEqual(r4, src);
+});
+
+test('espaço livre: acha lugar sem encostar e mede o maior retângulo', () => {
+  const cols = [];
+  for (let x = 0; x < 20; x++) for (let z = 0; z < 40; z++) cols.push([x, z]); // metade ocupada
+  const occ = occupancy({ x0: 0, z0: 0, w: 40, d: 40 }, cols);
+  assert.deepEqual(maxFreeRect(occ).slice(0, 2), [20, 40]);
+  const spot = findSpot(occ, [12, 12], [20, 20]);
+  assert.ok(spot && spot[0] >= 22, 'com folga de 2 blocos');
+  assert.equal(spot[0] % 4, 0);
+  assert.equal(findSpot(occ, [30, 10], [20, 20]), null);
+});

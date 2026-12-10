@@ -204,11 +204,30 @@ const VIEW_LABEL = {
   top: 'VISTA DE CIMA (topo da foto = fundos (z = 0), base da foto = frente (z grande), esquerda = -x)',
 };
 
-export function buildPrompt({ views, notes, detail, widthM, prev, adjust }) {
+// Texto da área disponível (site vem de siteInfo() do main, em blocos de 0,5 m).
+export function siteText(site) {
+  if (!site) return '';
+  const m = (b) => (b / 2).toLocaleString('pt-BR');
+  const lines = ['', 'ÁREA DISPONÍVEL NO TERRENO'];
+  if (site.sideB) {
+    lines.push(`- A base fica dentro da área do Altar da Chama: um quadrado de ${site.sideB}×${site.sideB} blocos (${m(site.sideB)} × ${m(site.sideB)} m) em volta do altar, e só dá para construir até ${site.maxH} blocos (${m(site.maxH)} m) acima do chão do altar.`);
+  } else lines.push('- Não há altar marcado na planta, então não há limite fixo de área; mesmo assim mantenha um tamanho razoável.');
+  if (site.others.length) {
+    lines.push(`- Já existem ${site.others.length} construção(ões) nesse terreno, que a nova NÃO pode ocupar:`);
+    for (const o of site.others.slice(0, 20)) lines.push(`  - "${String(o.name).slice(0, 40)}": ${o.w}×${o.d} blocos de base, ${o.h} de altura.`);
+  }
+  const [fw, fd] = site.free;
+  lines.push(`- O maior espaço livre contínuo tem ${fw}×${fd} blocos (${m(fw)} × ${m(fd)} m). A construção inteira, com beirais e escadas, DEVE caber nesse retângulo (pode girar: largura e profundidade podem trocar) e na altura máxima.`);
+  lines.push('- Se a imagem ou o pedido indicar algo maior que isso, reduza a escala mantendo as proporções (ou simplifique partes) e diga isso em "assumptions". Este limite vale mais que a largura informada.');
+  return lines.join('\n') + '\n';
+}
+
+export function buildPrompt({ views, notes, detail, widthM, prev, adjust, site }) {
   const mats = MATERIALS.map((m) => `${m.id} | ${m.pt} (${m.en}) | ${m.kind === 'roof' ? 'telhado' : 'bloco'} | cor ${m.base}`).join('\n');
   const imgs = views.map((v, i) => `Imagem ${i + 1}: ${VIEW_LABEL[v] || v}`).join('\n');
   const missing = ['front', 'right', 'back', 'left'].filter((v) => !views.includes(v));
-  return `Você converte imagens de uma construção numa planta de blocos para o jogo Enshrouded.
+  const textOnly = !views.length;
+  return `${textOnly ? 'Você cria, a partir de uma descrição em texto, a planta de blocos de uma construção para o jogo Enshrouded. Invente os detalhes que faltarem no estilo do jogo (fantasia medieval) e liste as escolhas em "assumptions".' : 'Você converte imagens de uma construção numa planta de blocos para o jogo Enshrouded.'}
 
 ESCALA DO JOGO
 - 1 bloco = 0,5 m. Uma pessoa tem ~1,8 m (≈4 blocos).
@@ -221,9 +240,9 @@ COORDENADAS (em blocos, inteiros)
 - x = largura (esquerda→direita para quem olha a FRENTE), y = altura (0 = chão), z = profundidade.
 - Os FUNDOS ficam em z = 0 e a FRENTE no maior z (a fachada principal aponta para +z).
 
-IMAGENS RECEBIDAS
+${textOnly ? 'SEM IMAGENS: monte a construção só pela descrição do usuário abaixo, com os quatro lados coerentes entre si.' : `IMAGENS RECEBIDAS
 ${imgs}
-${missing.length ? `Lados sem imagem: ${missing.join(', ')}. Complete esses lados de forma coerente com o estilo (simetria, mesmos materiais, telhado contínuo, uma porta nos fundos se fizer sentido).` : 'Os quatro lados foram enviados: respeite cada um.'}
+${missing.length ? `Lados sem imagem: ${missing.join(', ')}. Complete esses lados de forma coerente com o estilo (simetria, mesmos materiais, telhado contínuo, uma porta nos fundos se fizer sentido).` : 'Os quatro lados foram enviados: respeite cada um.'}`}
 
 MATERIAIS (use só estes ids; escolha o mais parecido com a cor/textura da imagem; telhados com materiais de telhado)
 ${mats}
@@ -244,7 +263,7 @@ COMO MONTAR
 2. Use materiais diferentes para destacar estrutura (vigas e cantos de madeira, base de pedra etc.) quando a imagem mostrar isso.
 3. ${detail === 'simple' ? 'Nível SIMPLES: formas principais, no máximo ~40 operações.' : 'Nível DETALHADO: capture molduras, vigas aparentes, beirais, chaminés, varandas e janelas fiéis à imagem; até ~150 operações.'}
 4. Se a imagem não for uma construção (personagem, objeto, paisagem), faça uma escultura/estrutura de blocos que a represente.
-${notes ? `\nPEDIDO DO USUÁRIO: ${notes}\n` : ''}${prev ? `\nPLANO ATUAL (JSON):\n${JSON.stringify(prev)}\n\nAJUSTE PEDIDO: ${adjust}\nDevolva o plano COMPLETO já ajustado.\n` : ''}
+${siteText(site)}${notes ? `\nPEDIDO DO USUÁRIO: ${notes}\n` : ''}${prev ? `\nPLANO ATUAL (JSON):\n${JSON.stringify(prev)}\n\nAJUSTE PEDIDO: ${adjust}\nDevolva o plano COMPLETO já ajustado.\n` : ''}
 RESPOSTA: só um objeto JSON, sem texto fora dele:
 {"name":"nome curto","summary":"1-2 frases em português do que foi montado","assumptions":["o que você supôs sobre lados não vistos, escala etc."],"ops":[ ... ]}`;
 }
