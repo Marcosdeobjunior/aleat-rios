@@ -39,12 +39,16 @@ export class SceneView {
     this.controls.dampingFactor = 0.12;
     this.controls.maxPolarAngle = Math.PI * 0.495;
     this.controls.screenSpacePanning = true;
+    this.controls.minDistance = 1.5;
+    this.controls.maxDistance = 260;
 
     this.topControls = new OrbitControls(this.ortho, canvas);
     this.topControls.enableRotate = false;
     this.topControls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
     this.topControls.screenSpacePanning = true;
     this.topControls.enabled = false;
+    this.topControls.minZoom = 0.08;
+    this.topControls.maxZoom = 25;
 
     // luz
     scene.add(new THREE.HemisphereLight('#dfeaf2', '#4a4436', 1.5));
@@ -256,9 +260,20 @@ export class SceneView {
     ray.setFromCamera({ x: ndcX, y: ndcY }, this.camera);
     const hits = ray.intersectObjects(this.chunkRoot.children, true);
     const [lo, hi] = this.clipRange;
+    const LIMIT = 2000; // blocos (limite da grade de armazenamento)
+    const inside = (c) => c.every((v) => Math.abs(v) < LIMIT);
     for (const h of hits) {
       if (h.point.y < lo - 0.01 || h.point.y > hi + 0.01) continue;
       const n = h.face.normal;
+      if (ray.ray.direction.dot(n) > 0) {
+        // atingiu o lado de dentro de um bloco cortado: usa o plano do corte como tampa
+        if (hi > 1e5) continue;
+        const cap = new THREE.Vector3();
+        if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(hi - 0.002)), cap)) continue;
+        const cell = [Math.floor(cap.x / V), Math.floor(cap.y / V), Math.floor(cap.z / V)];
+        if (this.world.get(...cell) === undefined) continue;
+        return { cell, normal: [0, 1, 0], onGround: false, point: cap };
+      }
       const p = h.point.clone().addScaledVector(n, -0.01);
       const cell = [Math.floor(p.x / V), Math.floor(p.y / V), Math.floor(p.z / V)];
       if (this.world.get(...cell) === undefined) continue;
@@ -269,11 +284,13 @@ export class SceneView {
       else if (a[2] > a[1] + 0.01 && a[2] > a[0]) axis = 2;
       const normal = [0, 0, 0];
       normal[axis] = Math.sign([n.x, n.y, n.z][axis]) || 1;
+      if (!inside(cell)) return null;
       return { cell, normal, onGround: false, point: h.point };
     }
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -workY * V);
     const pt = new THREE.Vector3();
     if (!ray.ray.intersectPlane(plane, pt)) return null;
+    if (pt.distanceTo(ray.ray.origin) > 400 || !inside([pt.x / V, workY, pt.z / V])) return null;
     return { cell: [Math.floor(pt.x / V), workY - 1, Math.floor(pt.z / V)], normal: [0, 1, 0], onGround: true, point: pt };
   }
 

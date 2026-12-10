@@ -98,6 +98,7 @@ function refresh() {
   renderPalette();
   const t = curTool(), st = stamp(), d = stampSize(st);
   $('toolHint').textContent = t.hint;
+  if (state.mode === 'altar') { $('sTool').textContent = 'Altar da Chama: clique onde ele vai ficar'; updateHover(); return; }
   $('sTool').textContent = `${t.name}: ${d.w}×${d.h}×${d.d} blocos (${meters(d.w)} × ${meters(d.h)} × ${meters(d.d)}) · ${fmt(st.length)} blocos`;
   updateHover();
 }
@@ -195,8 +196,9 @@ function dragTiles(p) {
     cnt[i] = Math.min(60, Math.round(Math.abs(diff) / s.dims[i]));
   }
   const out = [];
+  const maxTiles = Math.max(1, Math.min(900, Math.floor(150000 / Math.max(1, s.st.length))));
   for (let a = 0; a <= cnt[0]; a++) for (let b = 0; b <= cnt[1]; b++) for (let c = 0; c <= cnt[2]; c++) {
-    if (out.length >= 900) break;
+    if (out.length >= maxTiles) break;
     out.push([s.origin[0] + a * s.dims[0] * dir[0], s.origin[1] + b * s.dims[1] * dir[1], s.origin[2] + c * s.dims[2] * dir[2]]);
   }
   return out;
@@ -225,14 +227,14 @@ function updateHover() {
     return;
   }
   const tiles = drag ? (drag.tiles = dragTiles(p)) : [p.origin];
-  const cells = state.mode === 'pick' ? cellsFor([p.hit.cell], [{ x: 0, y: 0, z: 0 }]) : cellsFor(tiles, p.st);
+  const cells = state.mode === 'pick' ? cellsFor([p.hit.cell], [{ x: 0, y: 0, z: 0 }]) : cellsFor(tiles, drag ? drag.start.st : p.st);
   if (state.mode === 'altar') {
     view.setGhost([0, 1, 2, 3].map((i) => ({ x: p.origin[0], y: p.origin[1] + i, z: p.origin[2], code: encode(0, 0, 0) })), COLORS.altar);
   } else view.setGhost(cells.length > 60000 ? cells.slice(0, 60000) : cells, COLORS[state.mode]);
   const c = p.forBuild ? p.origin : p.hit.cell;
   const ref = state.altar || { x: 0, y: 0, z: 0 };
   const r = [c[0] - ref.x, c[1] - ref.y, c[2] - ref.z];
-  $('sCursor').textContent = `Cursor ${state.altar ? 'a partir do altar' : 'a partir da origem'}: X ${r[0]} · Y ${r[1]} · Z ${r[2]} blocos (${meters(r[0])} · ${meters(r[1])} · ${meters(r[2])})` + (drag && drag.tiles.length > 1 ? ` · ${drag.tiles.length} peças` : '');
+  $('sCursor').textContent = `${p.forBuild ? 'Canto da peça' : 'Bloco'} ${state.altar ? '(a partir do altar)' : '(a partir da origem)'}: X ${r[0]} · Y ${r[1]} · Z ${r[2]} blocos (${meters(r[0])} · ${meters(r[1])} · ${meters(r[2])})` + (drag && drag.tiles.length > 1 ? ` · ${drag.tiles.length} peças` : '');
 }
 
 function commit(tiles, st) {
@@ -319,8 +321,9 @@ $('btnRedo').onclick = () => world.redo() || flash('Nada para refazer');
 $('name').addEventListener('input', (e) => { state.name = e.target.value; save(); });
 
 window.addEventListener('keydown', (e) => {
-  if (e.target.closest('input, select, textarea')) return;
+  if (e.target.closest?.('input, select, textarea')) return;
   const k = e.key.toLowerCase();
+  if (!$('modal').hidden) { if (k === 'escape') closeModal(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? world.redo() : world.undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); world.redo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -390,7 +393,11 @@ function openProjects() {
   };
   $('modalBody').querySelector('.plist').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.open) { loadData(store.loadProject(b.dataset.open)); closeModal(); flash('Projeto aberto'); }
+    if (b.dataset.open) {
+      const data = store.loadProject(b.dataset.open);
+      if (!data) return flash('Não foi possível abrir esse projeto');
+      loadData(data); closeModal(); flash('Projeto aberto');
+    }
     if (b.dataset.del) {
       if (b.dataset.sure) { store.deleteProject(b.dataset.del); openProjects(); }
       else { b.dataset.sure = '1'; b.textContent = 'Confirmar'; }
@@ -412,7 +419,15 @@ function snapshot() {
   return store.serialize(world, { name: state.name, altar: state.altar, floorH: state.floorH, altarLevel: state.altarLevel, areaUnit: state.areaUnit });
 }
 let saveTimer;
-function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.saveCurrent(snapshot()), 500); }
+let saveWarned = false;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const ok = store.saveCurrent(snapshot());
+    if (!ok && !saveWarned) { saveWarned = true; flash('Atenção: o navegador não deixou salvar (armazenamento cheio ou bloqueado)'); }
+    if (ok) saveWarned = false;
+  }, 500);
+}
 
 function afterLoad() {
   $('name').value = state.name;
@@ -445,5 +460,6 @@ function loadSample() {
 let altarTimer;
 world.onChange = () => { updateSummary(); clearTimeout(altarTimer); altarTimer = setTimeout(updateAltar, 150); save(); };
 
+window.__planner = { world, view, state };
 const saved = store.loadCurrent();
 if (saved && saved.cells) loadData(saved); else { loadSample(); setTimeout(showHelp, 400); }

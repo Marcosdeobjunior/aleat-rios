@@ -38,10 +38,37 @@ export function deserialize(data, world) {
 export const saveCurrent = (data) => write(CURRENT, data);
 export const loadCurrent = () => read(CURRENT);
 
-export function listProjects() {
-  const all = read(LIST) || {};
-  return Object.entries(all).map(([name, d]) => ({ name, savedAt: d.savedAt, blocks: (d.cells?.length || 0) / 6 })).sort((a, b) => b.savedAt - a.savedAt);
+// Cada projeto fica numa chave própria (evita estourar o limite de uma chave só);
+// o índice guarda nome, data e quantidade de blocos.
+const INDEX = PREFIX + 'index';
+const pkey = (name) => PREFIX + 'p:' + name;
+
+function index() {
+  let idx = read(INDEX);
+  if (idx) return idx;
+  idx = {};
+  const old = read(LIST); // formato antigo: todos os projetos numa chave
+  if (old) {
+    for (const [name, d] of Object.entries(old)) if (write(pkey(name), d)) idx[name] = { savedAt: d.savedAt, blocks: (d.cells?.length || 0) / 6 };
+    try { localStorage.removeItem(LIST); } catch {}
+  }
+  write(INDEX, idx);
+  return idx;
 }
-export function saveProject(name, data) { const all = read(LIST) || {}; all[name] = data; return write(LIST, all); }
-export function loadProject(name) { return (read(LIST) || {})[name] || null; }
-export function deleteProject(name) { const all = read(LIST) || {}; delete all[name]; return write(LIST, all); }
+
+export function listProjects() {
+  return Object.entries(index()).map(([name, m]) => ({ name, ...m })).sort((a, b) => b.savedAt - a.savedAt);
+}
+export function saveProject(name, data) {
+  if (!write(pkey(name), data)) return false;
+  const idx = index();
+  idx[name] = { savedAt: data.savedAt, blocks: data.cells.length / 6 };
+  return write(INDEX, idx);
+}
+export function loadProject(name) { return read(pkey(name)); }
+export function deleteProject(name) {
+  try { localStorage.removeItem(pkey(name)); } catch {}
+  const idx = index();
+  delete idx[name];
+  return write(INDEX, idx);
+}

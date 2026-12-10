@@ -124,7 +124,12 @@ export function meshCells(keys, getCell, { uvScale = 0.5 } = {}) {
           const wx = (x + p[0]) * VOXEL_M, wy = (y + p[1]) * VOXEL_M, wz = (z + p[2]) * VOXEL_M;
           buf.pos.push(wx, wy, wz);
           buf.nor.push(nx, ny, nz);
-          if (ay >= ax && ay >= az) buf.uv.push(wx * uvScale, wz * uvScale);
+          // em rampas, a coordenada v acompanha a descida (fileiras de telha na horizontal)
+          if (ay >= ax && ay >= az) {
+            if (ax > az + 1e-3) buf.uv.push(wz * uvScale, -Math.sign(nx) * wx * uvScale);
+            else if (az > 1e-3) buf.uv.push(wx * uvScale, -Math.sign(nz) * wz * uvScale);
+            else buf.uv.push(wx * uvScale, wz * uvScale);
+          }
           else if (ax >= az) buf.uv.push(wz * uvScale, wy * uvScale);
           else buf.uv.push(wx * uvScale, wy * uvScale);
         }
