@@ -1,0 +1,2145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estante — livros, mangás, filmes e séries</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,700&amp;family=Bangers&amp;family=Limelight&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0F}
+a{color:#F4A261}a:hover{color:#F8C08F}
+.es-root{--cx:50%;--cy:320px}
+.es-cur-livros{cursor:url(/_blob/8d57fc0e1970df6e0c76247f807979e6) 3 29,auto}
+.es-cur-mangas{cursor:url(/_blob/98b0cd0d1ecea7516cfc9d202cb6f2a8) 2 30,auto}
+.es-cur-telas{cursor:url(/_blob/4842f569a7cdb7369e94f0748070e294) 16 16,auto}
+.es-btn{cursor:pointer;transition:background-color .25s ease,border-color .25s ease,color .25s ease,transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease}
+.es-btn:active{transform:scale(.96)}
+.es-input:focus,.es-btn:focus-visible,.es-spine:focus-visible{outline:2px solid #F4A261;outline-offset:2px}
+.es-input::placeholder{color:#8A8478}
+.es-cur-mangas .es-input::placeholder{color:#555555}
+.es-nav:hover{background:rgba(255,255,255,.05)}
+.es-ghost:hover{filter:brightness(1.25)}
+
+/* page enter */
+.es-enter-0{animation:es-page0 .9s cubic-bezier(.2,.8,.2,1) both}
+.es-enter-1{animation:es-page1 .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-page0{from{opacity:0;transform:perspective(1400px) rotateY(-14deg) translateX(80px) scale(.96);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes es-page1{from{opacity:0;transform:perspective(1400px) rotateY(-14deg) translateX(80px) scale(.96);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+
+/* ambient */
+.es-orb{position:absolute;border-radius:50%;filter:blur(90px);animation:es-orb 22s ease-in-out infinite alternate}
+@keyframes es-orb{0%{transform:translate(0,0) scale(1)}50%{transform:translate(80px,40px) scale(1.15)}100%{transform:translate(-60px,90px) scale(.95)}}
+.es-beam{position:absolute;top:-20%;height:150%;transform-origin:top center;filter:blur(22px);animation:es-sway 14s ease-in-out infinite alternate}
+@keyframes es-sway{from{transform:rotate(20deg)}to{transform:rotate(30deg)}}
+.es-dust{position:absolute;border-radius:50%;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+.es-dA{animation-name:es-dustA}.es-dB{animation-name:es-dustB}
+@keyframes es-dustA{0%{transform:translate(0,0);opacity:.05}50%{opacity:1}100%{transform:translate(46px,-70px);opacity:.15}}
+@keyframes es-dustB{0%{transform:translate(0,0);opacity:.1}50%{opacity:.9}100%{transform:translate(-54px,-34px);opacity:.05}}
+.es-petal{position:absolute;top:-40px;animation-timing-function:linear;animation-iteration-count:infinite}
+.es-fA{animation-name:es-fallA}.es-fB{animation-name:es-fallB}
+@keyframes es-fallA{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(70px,500px) rotate(140deg)}50%{transform:translate(-20px,1000px) rotate(280deg)}75%{transform:translate(80px,1500px) rotate(420deg)}100%{transform:translate(10px,2050px) rotate(560deg)}}
+@keyframes es-fallB{0%{transform:translate(0,0) rotate(30deg)}25%{transform:translate(-60px,500px) rotate(-120deg)}50%{transform:translate(30px,1000px) rotate(-260deg)}75%{transform:translate(-70px,1500px) rotate(-400deg)}100%{transform:translate(-10px,2050px) rotate(-540deg)}}
+.es-speck{position:absolute;border-radius:50%;animation:es-speck .6s steps(2) infinite}
+@keyframes es-speck{0%{opacity:0}50%{opacity:.7}100%{opacity:0}}
+.es-scratch{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.16);animation:es-scratch 3.2s steps(1) infinite}
+@keyframes es-scratch{0%{opacity:0;transform:translateX(0)}8%{opacity:1}11%{opacity:0;transform:translateX(30px)}40%{opacity:.8;transform:translateX(-70px)}43%{opacity:0}70%{opacity:.6;transform:translateX(40px)}72%{opacity:0}100%{opacity:0}}
+.es-jitter{animation:es-jitter .35s steps(3) infinite}
+@keyframes es-jitter{0%{transform:translate(0,0)}33%{transform:translate(-1.5%,1%)}66%{transform:translate(1%,-1.5%)}100%{transform:translate(0,0)}}
+
+/* heading */
+.es-l0,.es-l1{display:inline-block;animation:es-letter0 .8s cubic-bezier(.2,.8,.2,1) both}
+.es-l1{animation-name:es-letter1}
+@keyframes es-letter0{from{opacity:0;transform:translateY(.45em) rotate(6deg);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes es-letter1{from{opacity:0;transform:translateY(.45em) rotate(6deg);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+.es-bubble::after{content:"";position:absolute;left:70px;bottom:-30px;border-width:30px 10px 0 26px;border-style:solid;border-color:#111 transparent transparent transparent}
+.es-bubble::before{content:"";position:absolute;left:76px;bottom:-20px;border-width:22px 6px 0 18px;border-style:solid;border-color:#FFFFFF transparent transparent transparent;z-index:1}
+.es-ring{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1),stroke .8s ease}
+.es-bar{transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.es-recap{background-size:220% 100%;animation:es-shift 6s ease-in-out infinite alternate}
+@keyframes es-shift{from{background-position:0% 0}to{background-position:100% 0}}
+
+/* shared card waves */
+.es-wave-0 .es-card{animation:es-rise0 .75s cubic-bezier(.2,.8,.2,1) both}
+.es-wave-1 .es-card{animation:es-rise1 .75s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-rise0{from{opacity:0;transform:translateY(30px) scale(.95);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes es-rise1{from{opacity:0;transform:translateY(30px) scale(.95);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+
+/* livros */
+.es-wave-0 .es-spine-in{animation:es-drop0 .8s cubic-bezier(.3,1.3,.5,1) both}
+.es-wave-1 .es-spine-in{animation:es-drop1 .8s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes es-drop0{from{opacity:0;transform:translateY(-60px) rotate(-4deg)}to{opacity:1;transform:none}}
+@keyframes es-drop1{from{opacity:0;transform:translateY(-60px) rotate(-4deg)}to{opacity:1;transform:none}}
+.es-spine{transform-origin:bottom center;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s ease,filter .45s ease}
+.es-spine:hover{transform:translateY(-24px) rotate(-3deg);filter:brightness(1.18);box-shadow:0 24px 40px -10px rgba(0,0,0,.85),0 0 34px rgba(233,184,114,.35)}
+.es-ribbon{position:absolute;right:9px;width:9px;background:#C1272D;clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);transform-origin:top center;animation:es-ribbon 1.2s .5s cubic-bezier(.2,.8,.2,1) both,es-swing 3.4s 1.7s ease-in-out infinite alternate}
+@keyframes es-ribbon{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes es-swing{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.es-bookpop{animation:es-bookpop .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-bookpop{from{opacity:0;transform:translateY(40px) scale(.9)}to{opacity:1;transform:none}}
+.es-cover{transform-origin:left center;backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:es-open 1.4s .35s cubic-bezier(.6,.05,.3,1) both}
+@keyframes es-open{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+.es-stamp{position:absolute;right:34px;bottom:104px;padding:6px 18px;border:4px double #B3261E;border-radius:6px;color:#B3261E;font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:30px;letter-spacing:.18em;transform:rotate(-14deg);opacity:.85;mix-blend-mode:multiply;pointer-events:none}
+.es-stamp-in{animation:es-stampin .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes es-stampin{from{transform:scale(3) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(-14deg);opacity:.85}}
+
+/* livros v2: 3D books */
+.es-glyph{position:absolute;top:100%;font-family:'Playfair Display',Georgia,serif;font-style:italic;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
+.es-gA{animation-name:es-glyphA}.es-gB{animation-name:es-glyphB}
+@keyframes es-glyphA{0%{transform:translate(0,0) rotate(-10deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(60px,-2000px) rotate(25deg);opacity:0}}
+@keyframes es-glyphB{0%{transform:translate(0,0) rotate(12deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(-70px,-2000px) rotate(-20deg);opacity:0}}
+.es-bookbtn{background:transparent;border:0;padding:0;cursor:pointer;perspective:1100px;display:flex;flex-direction:column;align-items:center}
+.es-book{position:relative;transform-style:preserve-3d;transform:rotateY(-32deg);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.es-bookbtn:hover .es-book,.es-bookbtn:focus-visible .es-book{transform:rotateY(-6deg) rotateX(4deg) translateY(-14px)}
+.es-face{position:absolute;top:0;box-sizing:border-box}
+.es-bshadow{width:70%;height:18px;margin-top:18px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent);transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .8s}
+.es-bookbtn:hover .es-bshadow{transform:scale(.8);opacity:.6}
+.es-gloss{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.28) 45%,rgba(255,255,255,0) 60%);transform:translateX(-100%);transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.es-bookbtn:hover .es-gloss{transform:translateX(100%)}
+.es-floatbook{animation:es-floaty 6s ease-in-out infinite;transform-style:preserve-3d}
+@keyframes es-floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+.es-book-hero{animation:es-turn 11s ease-in-out infinite alternate}
+@keyframes es-turn{from{transform:rotateY(-38deg) rotateX(6deg)}to{transform:rotateY(-8deg) rotateX(-2deg)}}
+.es-halo{position:absolute;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(212,180,106,.35),transparent 65%);filter:blur(10px);animation:es-halo 5s ease-in-out infinite alternate}
+@keyframes es-halo{from{transform:scale(.9);opacity:.6}to{transform:scale(1.1);opacity:1}}
+.es-imgbtn{position:relative;flex:none}
+.es-nin{-moz-appearance:textfield;appearance:textfield}
+.es-tvhint{opacity:0;transition:opacity .3s ease,transform .3s ease}
+.es-tvbtn:hover .es-tvhint,.es-tvbtn:focus-visible .es-tvhint{opacity:1}
+.es-tvbtn:focus-visible{outline:2px solid #7CFFB2;outline-offset:-4px}
+.es-tvback{animation:es-fade .5s ease both}
+.es-tvback-out{animation:es-fadeout .4s ease both}
+@keyframes es-fadeout{from{opacity:1}to{opacity:0}}
+.es-tvzoom{animation:es-tvzoom .8s cubic-bezier(.16,1,.3,1) both}
+@keyframes es-tvzoom{0%{opacity:0;transform:scale(.2);filter:blur(10px)}55%{opacity:1}100%{opacity:1;transform:none;filter:none}}
+.es-tvzoom-out{animation:es-tvzoomout .4s cubic-bezier(.7,0,.84,0) both}
+@keyframes es-tvzoomout{from{opacity:1;transform:none;filter:none}to{opacity:0;transform:scale(.2);filter:blur(8px)}}
+.es-crton{animation:es-crton .8s .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-crton{0%{transform:scale(.15,.004);filter:brightness(5)}35%{transform:scale(1,.004);filter:brightness(4)}100%{transform:none;filter:none}}
+.es-panelin{animation:es-panelin .7s .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-panelin{from{opacity:0;transform:translateX(40px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.es-epin{animation:es-epin .5s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes es-epin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.es-knob{transition:transform .6s cubic-bezier(.3,1.5,.5,1)}
+.es-knobbtn:hover .es-knob{filter:brightness(1.3)}
+.es-ep:hover{transform:translateY(-2px)}
+.es-sheet{position:absolute;top:0;right:0;width:50%;height:100%;transform-origin:left center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:0 12px 12px 0;background:linear-gradient(90deg,#DCCFAF,#F4ECD8 22%,#F7F0DF);box-shadow:inset 10px 0 20px -12px rgba(80,50,20,.5);pointer-events:none;animation:es-sheet .6s cubic-bezier(.45,0,.2,1) both}
+@keyframes es-sheet{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+.es-dogear{transition:width .3s cubic-bezier(.3,1.5,.5,1),height .3s cubic-bezier(.3,1.5,.5,1)}
+.es-dogear:hover,.es-dogear:focus-visible{width:72px !important;height:72px !important}
+.es-range{accent-color:#B3261E;height:6px;cursor:pointer}
+.es-zoomword{position:fixed;z-index:6;pointer-events:none;font-family:'Bangers',Impact,sans-serif;font-size:130px;letter-spacing:.04em;color:#FFD400;-webkit-text-stroke:4px #111111;paint-order:stroke fill;text-shadow:8px 8px 0 #111111;animation:es-zoomword 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-zoomword{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-15deg)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(-6deg)}70%{opacity:1;transform:translate(-50%,-50%) scale(1.25) rotate(-6deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.7) rotate(-6deg)}}
+.es-colorize{animation:es-colorize 1.6s .8s ease both}
+@keyframes es-colorize{from{filter:grayscale(1) contrast(1.2)}to{filter:none}}
+.es-spinechip{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.es-spinechip:hover{transform:translateY(-6px) rotate(-2deg)}
+.es-bubblebtn{position:relative}
+.es-bubblebtn::after{content:"";position:absolute;left:34px;bottom:-18px;border-width:18px 6px 0 16px;border-style:solid;border-color:#111111 transparent transparent transparent}
+.es-bubblebtn::before{content:"";position:absolute;left:39px;bottom:-11px;border-width:12px 4px 0 11px;border-style:solid;border-color:#FFFFFF transparent transparent transparent;z-index:1}
+.es-bubblebtn:hover{transform:rotate(-2deg) scale(1.04)}
+.es-don{position:absolute;pointer-events:none;font-family:'Bangers',Impact,sans-serif;font-size:64px;color:#FF5C8A;-webkit-text-stroke:3px #111111;paint-order:stroke fill;text-shadow:5px 5px 0 #111111;animation:es-don .9s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes es-don{0%{opacity:0;transform:scale(0) rotate(-20deg)}30%{opacity:1;transform:scale(1.3) rotate(-8deg)}60%{transform:scale(1) rotate(-8deg)}100%{opacity:0;transform:translateY(-34px) rotate(-8deg)}}
+.es-nin::-webkit-inner-spin-button,.es-nin::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.es-ic-l svg,.es-ic-m svg,.es-ic-t svg{transition:transform .4s cubic-bezier(.3,1.5,.5,1),filter .4s ease}
+.es-ic-l:hover{background:rgba(212,180,106,.16) !important;border-color:rgba(212,180,106,.7) !important}
+.es-ic-l:hover svg{transform:rotate(-8deg) scale(1.15);filter:drop-shadow(0 0 6px rgba(212,180,106,.9))}
+.es-ic-m:hover{transform:translate(-2px,-2px) rotate(-3deg);box-shadow:4px 4px 0 #111111 !important}
+.es-ic-m:hover svg{transform:scale(1.15) rotate(6deg)}
+.es-ic-t:hover{box-shadow:0 0 18px rgba(245,210,122,.55) !important;background:rgba(245,210,122,.1) !important}
+.es-ic-t:hover svg{animation:es-flicker .12s steps(2) 3;filter:drop-shadow(0 0 5px rgba(245,210,122,.9))}
+.es-trailer{animation:es-fade .6s ease both}
+.es-wait{transform-origin:left;animation:es-wait 1s linear both}
+@keyframes es-wait{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.es-imgbtn:focus-within{outline:2px solid #F4A261;outline-offset:2px}
+.es-chip:hover{background:rgba(212,180,106,.12)}
+.es-side{transition:flex-basis .55s cubic-bezier(.2,.8,.2,1),padding .55s cubic-bezier(.2,.8,.2,1)}
+.es-chev{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.es-reveal{animation:es-reveal .45s .1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-reveal{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+
+/* mangás */
+.es-art{filter:grayscale(1) contrast(1.15);transition:filter .5s ease}
+.es-panel:hover .es-art{filter:none}
+.es-speed{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg,rgba(0,0,0,0) 0deg 5deg,rgba(0,0,0,.65) 5deg 6deg);-webkit-mask-image:radial-gradient(circle,transparent 26%,#000 60%);mask-image:radial-gradient(circle,transparent 26%,#000 60%);opacity:0;transition:opacity .3s ease;pointer-events:none}
+.es-panel:hover .es-speed{opacity:.5;animation:es-spinslow 10s linear infinite}
+@keyframes es-spinslow{to{transform:rotate(360deg)}}
+.es-kan{position:absolute;top:14px;right:14px;width:58px;height:58px;box-sizing:border-box;border-radius:50%;border:3px solid #D7263D;color:#D7263D;background:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;font-family:'Noto Serif JP','Yu Mincho',serif;font-size:30px;font-weight:900;transform:rotate(-12deg);z-index:2}
+.es-kan-in{animation:es-kanin .55s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes es-kanin{from{transform:scale(3) rotate(-40deg);opacity:0}to{transform:scale(1) rotate(-12deg);opacity:1}}
+.es-ono{position:absolute;left:50%;top:44%;width:200px;height:156px;margin:-78px 0 0 -100px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4;animation:es-ono 1.4s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes es-ono{0%{transform:scale(0) rotate(-25deg);opacity:1}18%{transform:scale(1.25) rotate(6deg)}30%{transform:scale(1) rotate(0)}80%{opacity:1}100%{transform:scale(1.1);opacity:0}}
+@media (max-width:760px){.es-mgrid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.es-panel{grid-column:span 2 !important;grid-row:span 3 !important}}
+
+/* filmes e séries */
+.es-marquee{animation:es-chase .9s steps(1,end) infinite;transition:box-shadow .4s ease}
+@keyframes es-chase{0%{background-position:0 0}50%{background-position:9px 0}100%{background-position:0 0}}
+.es-card:hover .es-marquee{box-shadow:0 0 60px rgba(255,200,90,.35)}
+.es-card:hover .es-screen{animation:es-flicker .12s steps(2) 3}
+@keyframes es-flicker{0%{filter:brightness(1.5) saturate(1.4)}100%{filter:none}}
+.es-rec{animation:es-blink 1s steps(2) infinite}
+@keyframes es-blink{0%{opacity:1}100%{opacity:0}}
+.es-static{animation:es-static .7s ease-out both}
+@keyframes es-static{0%{opacity:1}60%{opacity:.85}100%{opacity:0}}
+.es-hline{animation:es-hline .7s cubic-bezier(.6,0,.4,1) both}
+@keyframes es-hline{0%{transform:scaleY(60) scaleX(1);opacity:.6}50%{transform:scaleY(1) scaleX(1);opacity:1}100%{transform:scaleY(1) scaleX(0);opacity:0}}
+.es-clapbox{animation:es-clapbox 1.6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-clapbox{0%{transform:scale(.5);opacity:0}15%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
+.es-arm{transform-box:fill-box;transform-origin:left bottom;animation:es-arm .6s .15s cubic-bezier(.7,0,.3,1) both}
+@keyframes es-arm{0%{transform:rotate(-30deg)}55%{transform:rotate(-30deg)}100%{transform:rotate(0)}}
+.es-flash{animation:es-flash 1s both}
+@keyframes es-flash{0%,42%{opacity:0}48%{opacity:.85}100%{opacity:0}}
+.es-corn{animation:es-corn 1.1s .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-corn{0%{transform:translateY(0) scale(.4) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(-90px) scale(1) rotate(200deg);opacity:0}}
+.es-countdown{animation:es-cdout .35s 1.5s ease both}
+@keyframes es-cdout{to{opacity:0;visibility:hidden}}
+.es-num{position:absolute;opacity:0;animation:es-num .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-num{0%{opacity:0;transform:scale(1.5)}20%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:scale(.9)}}
+.es-sweep{animation:es-sweep .5s linear 3}
+@keyframes es-sweep{to{transform:rotate(360deg)}}
+.es-curtain-l{animation:es-curl 1.4s 1.6s cubic-bezier(.7,0,.2,1) both}
+.es-curtain-r{animation:es-curr 1.4s 1.6s cubic-bezier(.7,0,.2,1) both}
+.es-valance{animation:es-val 1s 2.4s cubic-bezier(.7,0,.2,1) both}
+@keyframes es-curl{to{transform:translateX(-102%) skewX(4deg)}}
+@keyframes es-curr{to{transform:translateX(102%) skewX(-4deg)}}
+@keyframes es-val{to{transform:translateY(-110%)}}
+
+/* stars, sparks */
+.es-star svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.es-star:hover svg{transform:scale(1.25) rotate(-8deg)}
+.es-popstar svg{animation:es-popstar .55s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes es-popstar{0%{transform:scale(.4)}60%{transform:scale(1.5) rotate(12deg)}100%{transform:scale(1)}}
+.es-spark{animation:es-spark .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-spark{0%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(-32px) scale(0);opacity:0}}
+.es-pulse{animation:es-pulse 1.8s ease-out infinite}
+@keyframes es-pulse{0%{box-shadow:0 0 0 0 rgba(255,110,110,.7)}100%{box-shadow:0 0 0 9px rgba(255,110,110,0)}}
+
+/* cta, form, overlays */
+.es-cta{position:relative;overflow:hidden}
+.es-cta::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);transform:translateX(-120%);animation:es-shimmer 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes es-shimmer{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.es-cta:hover{transform:translateY(-2px)}
+.es-form{animation:es-formin .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-formin{from{opacity:0;transform:translateY(-14px) scale(.98);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.es-logo{animation:es-spin 18s linear infinite}
+@keyframes es-spin{to{transform:rotate(360deg)}}
+.es-fade{animation:es-fade .4s ease both}
+@keyframes es-fade{from{opacity:0}to{opacity:1}}
+.es-tile{animation:es-tile .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-tile{from{opacity:0;transform:perspective(900px) translateY(50px) rotateX(24deg) scale(.9);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+.es-conf{position:absolute;top:-30px;animation-timing-function:cubic-bezier(.3,.2,.6,1);animation-fill-mode:both}
+.es-cA{animation-name:es-confA}.es-cB{animation-name:es-confB}
+@keyframes es-confA{from{transform:translate(0,0) rotate(0)}to{transform:translate(120px,110vh) rotate(900deg)}}
+@keyframes es-confB{from{transform:translate(0,0) rotate(0)}to{transform:translate(-140px,110vh) rotate(-800deg)}}
+.es-toast{animation:es-toast 3.6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes es-toast{0%{opacity:0;transform:translateY(40px) scale(.9)}12%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+
+@media (prefers-reduced-motion: reduce){
+  .es-sheet,.es-zoomword,.es-colorize,.es-don{animation-duration:.01s !important;animation-delay:0s !important}
+  .es-tvzoom,.es-tvzoom-out,.es-crton,.es-panelin,.es-epin{animation-duration:.01s !important;animation-delay:0s !important}
+  .es-glyph,.es-floatbook,.es-book-hero,.es-halo{animation:none !important}
+  .es-dust,.es-petal,.es-speck,.es-scratch,.es-orb,.es-beam,.es-cta::after,.es-logo,.es-pulse,.es-marquee,.es-jitter,.es-recap,.es-rec,.es-conf{animation:none !important}
+  .es-petal,.es-speck,.es-scratch,.es-conf{display:none}
+  .es-countdown,.es-curtain-l,.es-curtain-r,.es-valance{display:none}
+  .es-enter-0,.es-enter-1,.es-l0,.es-l1,.es-card,.es-spine-in,.es-form,.es-cover,.es-tile,.es-ono,.es-clapbox,.es-static{animation-duration:.01s !important;animation-delay:0s !important}
+}
+</style>
+</helmet>
+<div class="es-root {{ curCls }}" onMouseMove="{{ glow }}" style="{{ rootStyle }}">
+
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; overflow: hidden">
+    <sc-if value="{{ isLivros }}" hint-placeholder-val="{{ false }}">
+      <div class="es-orb" style="width: 720px; height: 720px; left: 22%; top: -320px; background: #1F5A44; opacity: .45"></div>
+      <div class="es-orb" style="width: 520px; height: 520px; right: -160px; top: 680px; background: #D4B46A; opacity: .12; animation-delay: -8s"></div>
+      <div style="position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, transparent 40%, rgba(0,0,0,.55) 100%)"></div>
+    </sc-if>
+    <sc-if value="{{ isMangas }}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; top: 0; right: 0; width: 720px; height: 720px; background-image: radial-gradient(#111 1.5px, transparent 1.7px); background-size: 11px 11px; -webkit-mask-image: radial-gradient(circle at top right, #000, transparent 70%); mask-image: radial-gradient(circle at top right, #000, transparent 70%); opacity: .22"></div>
+      <div style="position: absolute; bottom: 0; left: 0; width: 620px; height: 620px; background-image: radial-gradient(#E2245F 1.5px, transparent 1.7px); background-size: 11px 11px; -webkit-mask-image: radial-gradient(circle at bottom left, #000, transparent 70%); mask-image: radial-gradient(circle at bottom left, #000, transparent 70%); opacity: .25"></div>
+    </sc-if>
+    <sc-if value="{{ isTelas }}" hint-placeholder-val="{{ false }}">
+      <div class="es-orb" style="width: 700px; height: 500px; left: 25%; top: -280px; background: #6B1218; opacity: .35"></div>
+      <sc-for list="{{ scratches }}" as="s" hint-placeholder-count="0">
+        <span class="es-scratch" style="{{ s.style }}"></span>
+      </sc-for>
+    </sc-if>
+    <sc-for list="{{ particles }}" as="p" hint-placeholder-count="0">
+      <span class="{{ p.cls }}" style="{{ p.style }}">{{ p.ch }}</span>
+    </sc-for>
+    <svg class="{{ grainCls }}" width="104%" height="104%" style="{{ grainStyle }}"><filter id="es-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"></feTurbulence></filter><rect width="100%" height="100%" filter="url(#es-grain)"></rect></svg>
+    <sc-if value="{{ isTelas }}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%)"></div>
+    </sc-if>
+  </div>
+
+  <aside class="es-side" aria-label="Menu" style="{{ asideStyle }}">
+    <div style="{{ topRowStyle }}">
+      <div style="display: flex; align-items: center; gap: 14px">
+        <div style="position: relative; width: 42px; height: 42px; flex: none; display: flex; align-items: center; justify-content: center">
+          <svg class="es-logo" width="42" height="42" viewBox="0 0 42 42" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="21" cy="21" r="19" fill="none" stroke="{{ hue }}" stroke-width="1.2" stroke-dasharray="2 5" opacity=".9"></circle></svg>
+          <div style="width: 28px; height: 28px; border-radius: 9px; background: {{ hue }}; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 24px {{ hueGlow }}; transition: background-color .8s ease">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A0A0F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V4M10 20V4M15.5 5l4 15"></path></svg>
+          </div>
+        </div>
+        <sc-if value="{{ expanded }}" hint-placeholder-val="{{ true }}">
+          <div class="es-reveal" style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.03em">Estante</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #9B9BA8; white-space: nowrap">acervo pessoal</span>
+          </div>
+        </sc-if>
+      </div>
+      <button type="button" class="es-btn es-nav" onClick="{{ toggleSide }}" aria-expanded="{{ expandedAttr }}" aria-label="{{ toggleLabel }}" title="{{ toggleLabel }}" style="width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: #EDEDF2; display: flex; align-items: center; justify-content: center">
+        <svg class="es-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ chevStyle }}"><path d="M15 6l-6 6 6 6"></path><path d="M20 4v16" opacity=".5"></path></svg>
+      </button>
+    </div>
+
+    <nav aria-label="Páginas" style="display: flex; flex-direction: column; gap: 6px; width: 100%">
+      <sc-for list="{{ nav }}" as="n" hint-placeholder-count="3">
+        <button type="button" class="es-btn es-nav" onClick="{{ n.pick }}" aria-current="{{ n.current }}" aria-label="{{ n.label }}" title="{{ n.label }}" style="{{ n.style }}">
+          <span style="display: flex; align-items: center; gap: 12px">
+            <span style="{{ n.iconWrap }}">
+              <sc-if value="{{ n.isL }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5"></path><path d="M20 19v3H6.5"></path><path d="M9 7h7"></path></svg></sc-if>
+              <sc-if value="{{ n.isM }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 7 0 0 1-11.4 6.3L4 20l1.3-3.9A8 7 0 1 1 20 11.5z"></path><path d="M12 7.5l1 2.6 2.7.2-2.1 1.7.7 2.6-2.3-1.5-2.3 1.5.7-2.6-2.1-1.7 2.7-.2z"></path></svg></sc-if>
+              <sc-if value="{{ n.isT }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"></path></svg></sc-if>
+            </span>
+            <sc-if value="{{ expanded }}" hint-placeholder-val="{{ true }}"><span class="es-reveal" style="white-space: nowrap">{{ n.label }}</span></sc-if>
+          </span>
+          <sc-if value="{{ expanded }}" hint-placeholder-val="{{ true }}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #9B9BA8">{{ n.count }}</span></sc-if>
+        </button>
+      </sc-for>
+    </nav>
+
+    <button type="button" class="es-btn es-recap" onClick="{{ openRecap }}" aria-label="Retrospectiva {{ year }}" title="Retrospectiva {{ year }}" style="{{ recapBtnStyle }}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"></path><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"></path></svg>
+      <sc-if value="{{ expanded }}" hint-placeholder-val="{{ true }}"><span class="es-reveal" style="white-space: nowrap">Retrospectiva {{ year }}</span></sc-if>
+    </button>
+
+    <sc-if value="{{ expanded }}" hint-placeholder-val="{{ true }}">
+      <div class="es-reveal" style="display: flex; flex-direction: column; gap: 16px; padding: 18px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); border-radius: 18px">
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #9B9BA8">Concluídos por tipo</span>
+        <sc-for list="{{ bars }}" as="b" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 7px">
+            <div style="display: flex; justify-content: space-between; font-size: 13px">
+              <span style="color: #C9C9D3">{{ b.label }}</span>
+              <span style="font-family: 'IBM Plex Mono', monospace; color: #9B9BA8">{{ b.text }}</span>
+            </div>
+            <div style="height: 4px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden">
+              <div class="es-bar" style="{{ b.style }}"></div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div class="es-reveal" style="display: flex; flex-direction: column; gap: 4px; padding: 0 8px">
+        <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.03em">{{ avg }}</span>
+        <span style="font-size: 13px; color: #9B9BA8">nota média do acervo</span>
+      </div>
+    </sc-if>
+  </aside>
+
+  <main class="{{ enterCls }}" style="position: relative; z-index: 1; flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 44px 48px 72px; display: flex; flex-direction: column; gap: 32px">
+
+    <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 28px">
+      <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: {{ T.muted }}">{{ eyebrow }}</span>
+        <div class="{{ hwrapCls }}" style="{{ T.hwrap }}">
+          <h1 aria-label="{{ heading }}" style="{{ T.h1 }}"><sc-for list="{{ letters }}" as="c" hint-placeholder-count="6"><span aria-hidden="true" class="{{ c.cls }}" style="{{ c.style }}">{{ c.ch }}</span></sc-for></h1>
+        </div>
+      </div>
+
+      <div style="{{ T.panel }}">
+        <div style="position: relative; width: 84px; height: 84px">
+          <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true" style="transform: rotate(-90deg)">
+            <circle cx="42" cy="42" r="34" fill="none" stroke="{{ T.track }}" stroke-width="6"></circle>
+            <circle class="es-ring" cx="42" cy="42" r="34" fill="none" stroke="{{ hue }}" stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="{{ ringOffset }}"></circle>
+          </svg>
+          <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 20px; font-weight: 700">{{ pct }}%</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px">
+          <sc-for list="{{ stats }}" as="s" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">{{ s.value }}</span>
+              <span style="font-size: 12px; color: {{ T.muted }}; white-space: nowrap">{{ s.label }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+      <div role="group" aria-label="Filtrar por status" style="{{ T.pillWrap }}">
+        <sc-for list="{{ filters }}" as="f" hint-placeholder-count="4">
+          <button type="button" class="es-btn" onClick="{{ f.pick }}" aria-pressed="{{ f.pressed }}" style="{{ f.style }}">{{ f.label }} <span style="opacity: .7">{{ f.count }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <label style="position: relative; display: flex; align-items: center">
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ T.muted }}" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 16px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input class="es-input" type="search" placeholder="Buscar título ou autor" value="{{ query }}" onChange="{{ onQuery }}" style="{{ searchStyle }}">
+        </label>
+        <button type="button" class="es-btn es-cta" onClick="{{ toggleAdd }}" style="{{ ctaStyle }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="{{ plusStyle }}"><path d="M12 5v14M5 12h14"></path></svg>
+          <span>{{ addLabel }}</span>
+        </button>
+      </div>
+    </div>
+
+    <sc-if value="{{ adding }}" hint-placeholder-val="{{ false }}">
+      <form class="es-form" onSubmit="{{ submit }}" style="{{ formStyle }}">
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: {{ T.label }}; grid-column: span 2">
+          Título
+          <input class="es-input" type="text" placeholder="Ex.: O Senhor dos Anéis" value="{{ draft.title }}" onChange="{{ setTitle }}" style="{{ fieldStyle }}">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: {{ T.label }}">
+          {{ creatorLabel }}
+          <input class="es-input" type="text" placeholder="Nome" value="{{ draft.creator }}" onChange="{{ setCreator }}" style="{{ fieldStyle }}">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: {{ T.label }}">
+          Ano
+          <input class="es-input" type="text" inputmode="numeric" placeholder="2024" value="{{ draft.year }}" onChange="{{ setYear }}" style="{{ fieldStyle }}">
+        </label>
+        <sc-if value="{{ multiType }}" hint-placeholder-val="{{ false }}">
+          <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: {{ T.label }}">
+            Tipo
+            <select class="es-input" value="{{ draft.type }}" onChange="{{ setType }}" style="{{ fieldStyle }}">
+              <sc-for list="{{ typeOptions }}" as="o" hint-placeholder-count="2">
+                <option value="{{ o.value }}">{{ o.label }}</option>
+              </sc-for>
+            </select>
+          </label>
+        </sc-if>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: {{ T.label }}">
+          Status
+          <select class="es-input" value="{{ draft.status }}" onChange="{{ setStatus }}" style="{{ fieldStyle }}">
+            <option value="want">{{ words.want }}</option>
+            <option value="doing">{{ words.doing }}</option>
+            <option value="done">{{ words.done }}</option>
+          </select>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: {{ T.label }}">
+          Progresso (opcional)
+          <input class="es-input" type="text" placeholder="{{ progressHint }}" value="{{ draft.progress }}" onChange="{{ setProgress }}" style="{{ fieldStyle }}">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: {{ T.label }}">
+          Link da imagem (opcional)
+          <input class="es-input" type="url" placeholder="https://…/capa.jpg" value="{{ draft.coverLink }}" onChange="{{ setCoverLink }}" style="{{ fieldStyle }}">
+        </label>
+        <sc-if value="{{ multiType }}" hint-placeholder-val="{{ false }}">
+          <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: {{ T.label }}">
+            Link do trailer (opcional)
+            <input class="es-input" type="url" placeholder="https://…/trailer.mp4" value="{{ draft.trailerLink }}" onChange="{{ setTrailerLink }}" style="{{ fieldStyle }}">
+          </label>
+        </sc-if>
+        <label class="es-imgbtn" style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: {{ T.label }}">
+          Ou arquivo de imagem/vídeo
+          <span style="{{ fieldStyle }}display: flex; align-items: center; gap: 8px; cursor: pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>
+            {{ draftCoverLabel }}
+          </span>
+          <input type="file" accept="image/*,video/*" onChange="{{ setDraftCover }}" style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden">
+        </label>
+        <div style="display: flex; gap: 10px">
+          <button type="submit" class="es-btn" style="{{ saveStyle }}">Salvar</button>
+          <button type="button" class="es-btn es-ghost" onClick="{{ toggleAdd }}" style="{{ ghostStyle }}">Cancelar</button>
+        </div>
+      </form>
+    </sc-if>
+
+    <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+      <div style="{{ emptyStyle }}">
+        <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">{{ emptyTitle }}</span>
+        <span style="font-size: 14px; color: {{ T.muted }}">Use “Adicionar” para colocar o primeiro título aqui.</span>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isLivros }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 56px">
+        <sc-if value="{{ hasHero }}" hint-placeholder-val="{{ false }}">
+          <section aria-label="Lendo agora" style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 48px 64px; padding: 48px 56px; border-radius: 30px; background: linear-gradient(135deg, rgba(212,180,106,.10), rgba(31,90,68,.22) 60%, rgba(13,19,16,.4)); border: 1px solid rgba(212,180,106,.22); overflow: hidden">
+            <div style="position: relative; flex: 0 0 auto; width: 320px; height: 400px; display: flex; align-items: center; justify-content: center; perspective: 1400px">
+              <div class="es-halo"></div>
+              <button type="button" class="es-bookbtn" onClick="{{ hero.open }}" aria-label="Abrir ficha de {{ hero.title }}" style="position: relative">
+                <div class="es-floatbook">
+                  <div class="es-book es-book-hero" style="{{ hero.dims }}">
+                    <div class="es-face" style="{{ hero.back }}"></div>
+                    <div class="es-face" style="{{ hero.pages }}"></div>
+                    <div class="es-face" style="{{ hero.spine }}"><span style="{{ hero.spineText }}">{{ hero.title }}</span></div>
+                    <div class="es-face" style="{{ hero.front }}">
+                      <div style="height: 27%; background: {{ hero.band }}; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; box-sizing: border-box"><span style="font-family: 'IBM Plex Mono', monospace; font-size: {{ hero.tiny }}; letter-spacing: .2em; text-transform: uppercase; color: #F3E9D2">Estante · Clássicos</span></div>
+                      <div style="flex: 1; background: #F3E9D2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; text-align: center; border-top: 2px solid {{ hero.deep }}; border-bottom: 2px solid {{ hero.deep }}">
+                        <span style="{{ hero.titleStyle }}">{{ hero.title }}</span>
+                        <span style="width: 28px; height: 1px; background: {{ hero.deep }}"></span>
+                        <span style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: {{ hero.authorSize }}; color: #4A4136">{{ hero.creator }}</span>
+                      </div>
+                      <div style="height: 27%; background: {{ hero.band }}; display: flex; align-items: center; justify-content: center"><span style="width: {{ hero.logoW }}; height: {{ hero.logoH }}; border-radius: 50%; background: #F3E9D2; display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: {{ hero.authorSize }}; color: {{ hero.deep }}">E</span></div>
+                      <div style="position: absolute; top: 0; bottom: 0; left: 0; width: 10px; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.12) 60%, transparent)"></div>
+                      <sc-if value="{{ hero.hasCover }}" hint-placeholder-val="{{ false }}"><img src="{{ hero.cover }}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ hero.hasVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ hero.cover }}" loop="" playsinline="" muted="" onLoadedData="{{ playMuted }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video></sc-if>
+                      <div class="es-gloss"></div>
+                      <sc-if value="{{ hero.done }}" hint-placeholder-val="{{ false }}">
+                        <span aria-hidden="true" style="position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #F5E3A8, #B8902E); box-shadow: 0 2px 6px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5A4210" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
+                      </sc-if>
+                      <sc-if value="{{ hero.reading }}" hint-placeholder-val="{{ false }}">
+                        <span class="es-ribbon" style="{{ hero.ribbon }}"></span>
+                      </sc-if>
+                    </div>
+                  </div>
+                </div>
+                <div class="es-bshadow"></div>
+              </button>
+            </div>
+            <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+              <span style="display: flex; align-items: center; gap: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #D4B46A"><span class="es-pulse" style="width: 8px; height: 8px; border-radius: 50%; background: #D4B46A"></span>Lendo agora</span>
+              <h2 style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 56px; line-height: 1.02; letter-spacing: -0.01em; color: #EFE8DA">{{ hero.title }}</h2>
+              <span style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 18px; color: #A9B3A8">{{ hero.meta }}</span>
+              <div style="display: flex; flex-direction: column; gap: 10px; max-width: 520px">
+                <div style="display: flex; justify-content: space-between; align-items: baseline">
+                  <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 44px; font-weight: 800; letter-spacing: -0.03em; color: #D4B46A">{{ hero.pctText }}</span>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #A9B3A8">{{ hero.progress }}</span>
+                </div>
+                <div style="position: relative; height: 8px; border-radius: 8px; background: rgba(239,232,218,.08); overflow: hidden"><div class="es-bar" style="{{ hero.barStyle }}"></div></div>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; color: #D6D0C2">
+                <span>Estou na página</span>
+                <span style="display: flex; align-items: center; gap: 4px"><button type="button" class="es-btn" onClick="{{ hero.pr.pageDec }}" aria-label="Diminuir página atual" style="width:36px;height:36px;padding:0;border-radius:50%;border:1px solid rgba(212,180,106,.4);background:transparent;color:#D4B46A;font:inherit;font-size:18px;display:flex;align-items:center;justify-content:center">−</button><input class="es-input es-nin" type="number" min="0" inputmode="numeric" aria-label="página atual" value="{{ hero.pr.page }}" onChange="{{ hero.pr.setPage }}" style="width:72px;height:36px;box-sizing:border-box;text-align:center;border-radius:10px;border:1px solid rgba(212,180,106,.3);background:#121A16;color:#EFE8DA;font-family:'IBM Plex Mono',monospace;font-size:14px"><button type="button" class="es-btn" onClick="{{ hero.pr.pageInc }}" aria-label="Aumentar página atual" style="width:36px;height:36px;padding:0;border-radius:50%;border:1px solid rgba(212,180,106,.4);background:transparent;color:#D4B46A;font:inherit;font-size:18px;display:flex;align-items:center;justify-content:center">+</button></span>
+                <span>de</span>
+                <input class="es-input es-nin" type="number" min="0" inputmode="numeric" aria-label="Total de páginas" value="{{ hero.pr.pages }}" onChange="{{ hero.pr.setPages }}" style="width:72px;height:36px;box-sizing:border-box;text-align:center;border-radius:10px;border:1px solid rgba(212,180,106,.3);background:#121A16;color:#EFE8DA;font-family:'IBM Plex Mono',monospace;font-size:14px">
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px">
+                <sc-if value="{{ hero.hasPct }}" hint-placeholder-val="{{ false }}">
+                  <button type="button" class="es-btn es-cta" onClick="{{ hero.advance }}" style="height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: #D4B46A; color: #14110B; font: inherit; font-size: 14px; font-weight: 600; box-shadow: 0 12px 30px -10px rgba(212,180,106,.7)">+10 páginas</button>
+                </sc-if>
+                <button type="button" class="es-btn es-ghost" onClick="{{ hero.open }}" style="height: 48px; padding: 0 22px; border: 1px solid rgba(212,180,106,.35); border-radius: 999px; background: transparent; color: #EFE8DA; font: inherit; font-size: 14px">Abrir ficha</button>
+                <button type="button" class="es-btn es-ghost" onClick="{{ hero.openMedia }}" style="height: 48px; padding: 0 20px; border: 1px solid rgba(212,180,106,.35); border-radius: 999px; background: transparent; color: #EFE8DA; font: inherit; font-size: 14px; display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4B46A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"></rect><rect x="6.5" y="6.5" width="11" height="11"></rect><path d="M2.5 2.5l2 2M21.5 2.5l-2 2M2.5 21.5l2-2M21.5 21.5l-2-2"></path><path d="M8 15.5l2.6-3 2 2 1.4-1.6 2 2.6"></path><circle cx="14.5" cy="9.5" r="1"></circle></svg>Trocar capa</button>
+              </div>
+              <sc-if value="{{ hasOthers }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 10px">
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #A9B3A8">Também lendo</span>
+                  <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                    <sc-for list="{{ others }}" as="o" hint-placeholder-count="2">
+                      <button type="button" class="es-btn es-chip" onClick="{{ o.pick }}" style="display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px 0 8px; border-radius: 12px; border: 1px solid rgba(212,180,106,.22); background: transparent; color: #EFE8DA; font: inherit; font-size: 13px">
+                        <span style="width: 22px; height: 32px; border-radius: 2px; background: linear-gradient(to bottom, {{ o.band }} 0 27%, #F3E9D2 27% 73%, {{ o.band }} 73%)"></span>
+                        <span>{{ o.title }}</span>
+                        <span style="font-family: 'IBM Plex Mono', monospace; color: #A9B3A8">{{ o.pctText }}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </section>
+        </sc-if>
+
+        <div style="display: flex; flex-direction: column; gap: 28px">
+          <div style="display: flex; align-items: baseline; gap: 16px">
+            <h2 style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 700; font-size: 32px; color: #EFE8DA">A coleção</h2>
+            <span style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(212,180,106,.4), transparent)"></span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #A9B3A8">{{ bookCount }}</span>
+          </div>
+          <div class="{{ waveCls }}" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 56px 28px">
+            <sc-for list="{{ bookObjs }}" as="b" hint-placeholder-count="8">
+              <div class="es-card" style="animation-delay: {{ b.delay }}; display: flex; flex-direction: column; align-items: center; gap: 14px">
+                <button type="button" class="es-bookbtn" onClick="{{ b.open }}" aria-label="Abrir {{ b.title }}">
+                  <div class="es-book" style="{{ b.dims }}">
+                    <div class="es-face" style="{{ b.back }}"></div>
+                    <div class="es-face" style="{{ b.pages }}"></div>
+                    <div class="es-face" style="{{ b.spine }}"><span style="{{ b.spineText }}">{{ b.title }}</span></div>
+                    <div class="es-face" style="{{ b.front }}">
+                      <div style="height: 27%; background: {{ b.band }}; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; box-sizing: border-box"><span style="font-family: 'IBM Plex Mono', monospace; font-size: {{ b.tiny }}; letter-spacing: .2em; text-transform: uppercase; color: #F3E9D2">Estante · Clássicos</span></div>
+                      <div style="flex: 1; background: #F3E9D2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; text-align: center; border-top: 2px solid {{ b.deep }}; border-bottom: 2px solid {{ b.deep }}">
+                        <span style="{{ b.titleStyle }}">{{ b.title }}</span>
+                        <span style="width: 28px; height: 1px; background: {{ b.deep }}"></span>
+                        <span style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: {{ b.authorSize }}; color: #4A4136">{{ b.creator }}</span>
+                      </div>
+                      <div style="height: 27%; background: {{ b.band }}; display: flex; align-items: center; justify-content: center"><span style="width: {{ b.logoW }}; height: {{ b.logoH }}; border-radius: 50%; background: #F3E9D2; display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: {{ b.authorSize }}; color: {{ b.deep }}">E</span></div>
+                      <div style="position: absolute; top: 0; bottom: 0; left: 0; width: 10px; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.12) 60%, transparent)"></div>
+                      <sc-if value="{{ b.hasCover }}" hint-placeholder-val="{{ false }}"><img src="{{ b.cover }}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ b.hasVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ b.cover }}" loop="" playsinline="" muted="" onLoadedData="{{ playMuted }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video></sc-if>
+                      <div class="es-gloss"></div>
+                      <sc-if value="{{ b.done }}" hint-placeholder-val="{{ false }}">
+                        <span aria-hidden="true" style="position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #F5E3A8, #B8902E); box-shadow: 0 2px 6px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5A4210" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
+                      </sc-if>
+                      <sc-if value="{{ b.reading }}" hint-placeholder-val="{{ false }}">
+                        <span class="es-ribbon" style="{{ b.ribbon }}"></span>
+                      </sc-if>
+                    </div>
+                  </div>
+                  <div class="es-bshadow"></div>
+                </button>
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; max-width: 200px">
+                  <span style="font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 17px; line-height: 1.2; color: #EFE8DA">{{ b.title }}</span>
+                  <span style="font-size: 13px; color: #A9B3A8">{{ b.creator }}</span>
+                  <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px">
+                    <span style="{{ b.statusStyle }}">{{ b.statusLabel }}</span>
+                    <button type="button" class="es-btn es-ic-l" onClick="{{ b.openMedia }}" title="{{ b.mediaLabel }}" aria-label="{{ b.mediaLabel }} de {{ b.title }}" style="{{ imgBtnStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"></rect><rect x="6.5" y="6.5" width="11" height="11"></rect><path d="M2.5 2.5l2 2M21.5 2.5l-2 2M2.5 21.5l2-2M21.5 21.5l-2-2"></path><path d="M8 15.5l2.6-3 2 2 1.4-1.6 2 2.6"></path><circle cx="14.5" cy="9.5" r="1"></circle></svg></button>
+                  </div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isMangas }}" hint-placeholder-val="{{ false }}">
+      <div class="es-mgrid {{ waveCls }}" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 150px; grid-auto-flow: dense; gap: 18px">
+        <sc-for list="{{ mangas }}" as="m" hint-placeholder-count="5">
+          <div class="es-card es-panel" style="{{ m.outer }}">
+            <div style="{{ m.inner }}">
+              <div class="es-art" style="position: relative; flex: 1; min-height: 0; overflow: hidden; background: {{ m.bg }}">
+                <sc-if value="{{ m.hasCover }}" hint-placeholder-val="{{ false }}"><img src="{{ m.cover }}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ m.hasVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ m.cover }}" loop="" playsinline="" muted="" onLoadedData="{{ playMuted }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video></sc-if>
+                <div style="{{ m.dots }}"></div>
+                <div class="es-speed"></div>
+                <button type="button" class="es-tvbtn" onClick="{{ m.openMg }}" aria-label="Abrir capítulos de {{ m.title }}" style="position: absolute; inset: 0; z-index: 3; border: 0; padding: 0; background: transparent; cursor: pointer">
+                  <span class="es-tvhint" style="position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-3deg); padding: 8px 16px; border: 3px solid #111111; border-radius: 50%; background: #FFFFFF; color: #111111; font-family: 'Bangers', Impact, sans-serif; font-size: 20px; letter-spacing: .06em; white-space: nowrap; box-shadow: 4px 4px 0 #111111">Abrir capítulos!</span>
+                </button>
+                <sc-if value="{{ m.hasProgress }}" hint-placeholder-val="{{ false }}">
+                  <span style="position: absolute; top: 14px; left: 14px; padding: 4px 10px; background: #111111; color: #FFFFFF; font-family: 'Bangers', Impact, sans-serif; font-size: 16px; letter-spacing: .08em; transform: rotate(-2deg)">{{ m.progress }}</span>
+                </sc-if>
+                <span style="{{ m.titleStyle }}">{{ m.title }}</span>
+                <sc-if value="{{ m.done }}" hint-placeholder-val="{{ false }}">
+                  <span class="{{ m.kanCls }}" aria-label="Lido">完</span>
+                </sc-if>
+                <sc-if value="{{ m.bursting }}" hint-placeholder-val="{{ false }}">
+                  <div class="es-ono" aria-hidden="true">
+                    <div style="position: absolute; inset: 0; background: #111111; clip-path: polygon(50% 0%,58% 22%,79% 9%,74% 32%,98% 32%,80% 48%,100% 64%,76% 68%,84% 92%,62% 80%,50% 100%,38% 80%,16% 92%,24% 68%,0% 64%,20% 48%,2% 32%,26% 32%,21% 9%,42% 22%)"></div>
+                    <div style="position: absolute; inset: 7px; background: #FFD400; clip-path: polygon(50% 0%,58% 22%,79% 9%,74% 32%,98% 32%,80% 48%,100% 64%,76% 68%,84% 92%,62% 80%,50% 100%,38% 80%,16% 92%,24% 68%,0% 64%,20% 48%,2% 32%,26% 32%,21% 9%,42% 22%)"></div>
+                    <span style="position: relative; font-family: 'Bangers', Impact, sans-serif; font-size: 38px; color: #111111; transform: rotate(-8deg); letter-spacing: .04em">{{ ono }}</span>
+                  </div>
+                </sc-if>
+              </div>
+              <div style="background: #FFFFFF; border-top: 4px solid #111111; padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px">
+                <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+                  <span style="font-size: 13px; font-weight: 600; color: #111111">{{ m.creator }}</span>
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444">{{ m.year }}</span>
+                </div>
+                <div role="group" aria-label="Nota" style="display: flex">
+                  <sc-for list="{{ m.stars }}" as="s" hint-placeholder-count="5">
+                    <button type="button" class="{{ s.cls }}" onClick="{{ s.set }}" aria-label="{{ s.label }}" style="width: 26px; height: 30px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="{{ s.fill }}" stroke="{{ s.stroke }}" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="{{ s.svgStyle }}"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"></path></svg>
+                    </button>
+                  </sc-for>
+                </div>
+                <div style="display: flex; align-items: center; gap: 4px">
+                  <button type="button" class="es-btn es-ic-m" onClick="{{ m.openMedia }}" title="{{ m.mediaLabel }}" aria-label="{{ m.mediaLabel }} de {{ m.title }}" style="{{ imgBtnStyle }}"><svg width="20" height="20" viewBox="0 0 24 24" stroke="#111111" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5L21 3l-1 17.5L4 21z" fill="#FFD400"></path><path d="M5.8 18.2l4.3-5.8 3 4 2-2.5 3.4 4.3z" fill="#FF7EB6"></path><path d="M15.6 5.8l.9 1.9 2-.6-1 1.8 1.8 1-2 .4.2 2-1.6-1.3-1.5 1.4.1-2-2-.3 1.7-1.1-1-1.7 2 .5z" fill="#FFFFFF" stroke-width="1.1"></path></svg></button>
+                  <button type="button" class="es-btn" onClick="{{ m.cycle }}" title="Clique para mudar o status" style="{{ m.statusStyle }}">{{ m.statusLabel }}</button>
+                  <button type="button" class="es-btn es-ghost" onClick="{{ m.remove }}" aria-label="Remover {{ m.title }}" style="width: 32px; height: 32px; border: 0; background: transparent; color: #111111; display: flex; align-items: center; justify-content: center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isTelas }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 28px">
+        <div role="group" aria-label="Canal: filmes, séries ou ambos" style="display: flex; flex-wrap: wrap; gap: 10px">
+          <sc-for list="{{ subs }}" as="b" hint-placeholder-count="3">
+            <button type="button" class="es-btn" onClick="{{ b.pick }}" aria-pressed="{{ b.pressed }}" style="{{ b.style }}">
+              <span style="opacity: .7">{{ b.ch }}</span>
+              <span>{{ b.label }}</span>
+              <span style="opacity: .6">{{ b.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div class="{{ waveCls }}" style="position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 32px 28px">
+          <sc-for list="{{ telas }}" as="t" hint-placeholder-count="6">
+            <article class="es-card" onMouseEnter="{{ t.hoverIn }}" onMouseLeave="{{ t.hoverOut }}" style="animation-delay: {{ t.delay }}; display: flex; flex-direction: column">
+              <sc-if value="{{ t.isFilme }}" hint-placeholder-val="{{ false }}">
+                <div class="es-marquee" style="padding: 12px; border-radius: 12px; background-color: #1E1408; background-image: radial-gradient(circle, #FFE7A3 0 2.6px, rgba(255,231,163,0) 3.4px); background-size: 18px 18px; box-shadow: 0 0 30px rgba(255,200,90,.15)">
+                  <div style="position: relative; isolation: isolate; height: 300px; border-radius: 4px; overflow: hidden; background: {{ t.bg }}; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 20px 16px; box-sizing: border-box; text-align: center">
+                    <sc-if value="{{ t.hasMedia }}" hint-placeholder-val="{{ false }}">
+                      <sc-if value="{{ t.hasCover }}" hint-placeholder-val="{{ false }}"><img src="{{ t.cover }}" alt="" style="position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover"></sc-if>
+                      <sc-if value="{{ t.hasVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ t.cover }}" loop="" playsinline="" muted="" onLoadedData="{{ playMuted }}" aria-hidden="true" style="position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover"></video></sc-if>
+                      <div style="position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, rgba(0,0,0,.55), rgba(0,0,0,.1) 35%, rgba(0,0,0,.1) 55%, rgba(0,0,0,.8))"></div>
+                    </sc-if>
+                    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: rgba(245,210,122,.85)">Em cartaz · {{ t.year }}</span>
+                    <span style="font-family: 'Limelight', Georgia, serif; font-size: 30px; line-height: 1.1; color: #F5D27A; text-shadow: 0 0 14px rgba(245,210,122,.6)">{{ t.title }}</span>
+                    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.75)">Dir. {{ t.creator }}</span>
+                    <sc-if value="{{ t.hasTrailer }}" hint-placeholder-val="{{ false }}">
+                      <span style="position: absolute; top: 10px; right: 10px; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 6px; background: rgba(0,0,0,.65); color: #F5D27A; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor"></path></svg>Trailer</span>
+                    </sc-if>
+                    <sc-if value="{{ t.pending }}" hint-placeholder-val="{{ false }}">
+                      <div class="es-wait" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: 3px; background: #F5D27A; box-shadow: 0 0 10px #F5D27A"></div>
+                    </sc-if>
+                    <sc-if value="{{ t.playing }}" hint-placeholder-val="{{ false }}">
+                      <video class="es-trailer" src="{{ t.trailer }}" loop="" playsinline="" muted="" onLoadedData="{{ playMuted }}" aria-label="Trailer de {{ t.title }}" style="position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; background: #000000"></video>
+                    </sc-if>
+                    <sc-if value="{{ t.clap }}" hint-placeholder-val="{{ false }}">
+                      <div style="position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: none">
+                        <div class="es-flash" style="position: absolute; inset: 0; background: #FFFFFF"></div>
+                        <svg class="es-clapbox" width="130" height="110" viewBox="0 0 130 110" aria-hidden="true">
+                          <rect x="10" y="40" width="110" height="64" rx="4" fill="#111111" stroke="#F2EEE6" stroke-width="2"></rect>
+                          <path d="M10 54h110" stroke="#F2EEE6" stroke-width="2"></path>
+                          <path d="M28 40l-12 14M52 40l-12 14M76 40l-12 14M100 40l-12 14" stroke="#F2EEE6" stroke-width="5"></path>
+                          <g class="es-arm"><rect x="10" y="24" width="110" height="14" rx="2" fill="#111111" stroke="#F2EEE6" stroke-width="2"></rect><path d="M30 24l-10 14M54 24l-10 14M78 24l-10 14M102 24l-10 14" stroke="#F2EEE6" stroke-width="5"></path></g>
+                          <text x="65" y="86" text-anchor="middle" fill="#F5D27A" font-family="IBM Plex Mono, monospace" font-size="12" letter-spacing="2">ASSISTIDO</text>
+                        </svg>
+                        <sc-for list="{{ corn }}" as="k" hint-placeholder-count="0">
+                          <span style="{{ k.wrap }}"><span class="es-corn" style="{{ k.dot }}"></span></span>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ t.isSerie }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; gap: 12px; padding: 14px; border-radius: 24px; background: linear-gradient(160deg, #3A3128, #1F1A15); box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 20px 40px -14px rgba(0,0,0,.9)">
+                  <div class="es-screen" style="position: relative; flex: 1; min-width: 0; height: 272px; border-radius: 34px / 44px; overflow: hidden; background: {{ t.bg }}; box-shadow: inset 0 0 50px rgba(0,0,0,.85)">
+                    <sc-if value="{{ t.hasMedia }}" hint-placeholder-val="{{ false }}">
+                      <sc-if value="{{ t.hasCover }}" hint-placeholder-val="{{ false }}"><img src="{{ t.cover }}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if>
+                      <sc-if value="{{ t.hasVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ t.cover }}" loop="" playsinline="" muted="" onLoadedData="{{ playMuted }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video></sc-if>
+                      <div style="position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,.05) 40%, rgba(0,0,0,.75))"></div>
+                    </sc-if>
+                    <div style="position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.28) 0 2px, transparent 2px 4px)"></div>
+                    <div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 22px">
+                      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #7CFFB2; text-shadow: 0 0 8px rgba(124,255,178,.8)">{{ t.ch }}</span>
+                      <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: #FFFFFF; text-shadow: 0 0 18px rgba(255,255,255,.45)">{{ t.title }}</span>
+                      <span style="display: flex; align-items: center; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #F2EEE6">
+                        <sc-if value="{{ t.reading }}" hint-placeholder-val="{{ false }}"><span class="es-rec" style="width: 8px; height: 8px; border-radius: 50%; background: #FF4D4D"></span></sc-if>
+                        <span>{{ t.vhs }}</span>
+                      </span>
+                    </div>
+                    <div style="position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,0) 38%); pointer-events: none"></div>
+                    <button type="button" class="es-tvbtn" onClick="{{ t.openTv }}" aria-label="Escolher temporada e episódio de {{ t.title }}" style="position: absolute; inset: 0; z-index: 4; border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: inherit">
+                      <span class="es-tvhint" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 9px 16px; border-radius: 999px; background: rgba(0,0,0,.72); border: 1px solid rgba(124,255,178,.4); color: #7CFFB2; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 8px rgba(124,255,178,.7)">Sintonizar episódio</span>
+                    </button>
+                    <sc-if value="{{ t.hasTrailer }}" hint-placeholder-val="{{ false }}">
+                      <span style="position: absolute; top: 10px; right: 10px; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 6px; background: rgba(0,0,0,.65); color: #F5D27A; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor"></path></svg>Trailer</span>
+                    </sc-if>
+                    <sc-if value="{{ t.pending }}" hint-placeholder-val="{{ false }}">
+                      <div class="es-wait" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: 3px; background: #F5D27A; box-shadow: 0 0 10px #F5D27A"></div>
+                    </sc-if>
+                    <sc-if value="{{ t.playing }}" hint-placeholder-val="{{ false }}">
+                      <video class="es-trailer" src="{{ t.trailer }}" loop="" playsinline="" muted="" onLoadedData="{{ playMuted }}" aria-label="Trailer de {{ t.title }}" style="position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; background: #000000"></video>
+                    </sc-if>
+                    <sc-if value="{{ t.clap }}" hint-placeholder-val="{{ false }}">
+                      <div style="position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: none">
+                        <div class="es-flash" style="position: absolute; inset: 0; background: #FFFFFF"></div>
+                        <svg class="es-clapbox" width="130" height="110" viewBox="0 0 130 110" aria-hidden="true">
+                          <rect x="10" y="40" width="110" height="64" rx="4" fill="#111111" stroke="#F2EEE6" stroke-width="2"></rect>
+                          <path d="M10 54h110" stroke="#F2EEE6" stroke-width="2"></path>
+                          <path d="M28 40l-12 14M52 40l-12 14M76 40l-12 14M100 40l-12 14" stroke="#F2EEE6" stroke-width="5"></path>
+                          <g class="es-arm"><rect x="10" y="24" width="110" height="14" rx="2" fill="#111111" stroke="#F2EEE6" stroke-width="2"></rect><path d="M30 24l-10 14M54 24l-10 14M78 24l-10 14M102 24l-10 14" stroke="#F2EEE6" stroke-width="5"></path></g>
+                          <text x="65" y="86" text-anchor="middle" fill="#F5D27A" font-family="IBM Plex Mono, monospace" font-size="12" letter-spacing="2">ASSISTIDA</text>
+                        </svg>
+                        <sc-for list="{{ corn }}" as="k" hint-placeholder-count="0">
+                          <span style="{{ k.wrap }}"><span class="es-corn" style="{{ k.dot }}"></span></span>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                  </div>
+                  <div aria-hidden="true" style="width: 30px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 14px">
+                    <span style="position: relative; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6B6259, #231E19); box-shadow: 0 2px 4px rgba(0,0,0,.6)"><span style="position: absolute; left: 11px; top: 3px; width: 2px; height: 8px; border-radius: 1px; background: #E8DCC8"></span></span>
+                    <span style="position: relative; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6B6259, #231E19); box-shadow: 0 2px 4px rgba(0,0,0,.6)"><span style="position: absolute; left: 15px; top: 5px; width: 2px; height: 8px; border-radius: 1px; background: #E8DCC8; transform: rotate(45deg)"></span></span>
+                    <span style="width: 22px; height: 90px; border-radius: 4px; background: repeating-linear-gradient(to bottom, #14110E 0 3px, transparent 3px 6px)"></span>
+                  </div>
+                </div>
+              </sc-if>
+
+              <div style="position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 4px 0">
+                <div style="display: flex; flex-direction: column; gap: 3px">
+                  <h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: #F2EEE6">{{ t.title }}</h2>
+                  <span style="font-size: 13px; color: #A39E95">{{ t.meta }}</span>
+                </div>
+                <div role="group" aria-label="Nota" style="position: relative; display: flex">
+                  <sc-for list="{{ t.stars }}" as="s" hint-placeholder-count="5">
+                    <button type="button" class="{{ s.cls }}" onClick="{{ s.set }}" aria-label="{{ s.label }}" style="width: 30px; height: 30px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="{{ s.fill }}" stroke="{{ s.stroke }}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" style="{{ s.svgStyle }}"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"></path></svg>
+                    </button>
+                  </sc-for>
+                  <sc-if value="{{ t.bursting }}" hint-placeholder-val="{{ false }}">
+                    <span aria-hidden="true" style="position: absolute; top: 15px; left: {{ t.burstLeft }}; width: 0; height: 0; pointer-events: none">
+                      <sc-for list="{{ sparks }}" as="k" hint-placeholder-count="0">
+                        <span style="{{ k.wrap }}"><span class="es-spark" style="{{ k.dot }}"></span></span>
+                      </sc-for>
+                    </span>
+                  </sc-if>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(245,210,122,.12)">
+                  <button type="button" class="es-btn" onClick="{{ t.cycle }}" title="Clique para mudar o status" style="{{ t.statusStyle }}">
+                    <sc-if value="{{ t.reading }}" hint-placeholder-val="{{ false }}"><span class="es-pulse" style="width: 7px; height: 7px; border-radius: 50%; background: #FF6E6E"></span></sc-if>
+                    <span>{{ t.statusLabel }}</span>
+                  </button>
+                  <div style="display: flex; align-items: center; gap: 4px">
+                  <button type="button" class="es-btn es-ic-t" onClick="{{ t.openMedia }}" title="{{ t.mediaLabel }}" aria-label="{{ t.mediaLabel }} de {{ t.title }}" style="{{ imgBtnStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="1.5"></rect><path d="M6 4v16M18 4v16"></path><path d="M3.8 7h1M3.8 10.5h1M3.8 14h1M3.8 17h1M19.2 7h1M19.2 10.5h1M19.2 14h1M19.2 17h1"></path><path d="M8 16l2.5-3.5 2 2.5 1.2-1.5 2.3 2.5z"></path><circle cx="13.8" cy="8.8" r="1"></circle></svg></button>
+                  <button type="button" class="es-btn" onClick="{{ t.openTrailer }}" title="{{ t.trailerLabel }}" aria-label="{{ t.trailerLabel }} de {{ t.title }}" style="{{ trailerBtnStyle }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"></rect><path d="M17 10l5-3v10l-5-3z"></path></svg><span>Trailer</span></button>
+                  <button type="button" class="es-btn es-ghost" onClick="{{ t.remove }}" aria-label="Remover {{ t.title }}" style="width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: #A39E95; display: flex; align-items: center; justify-content: center">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>
+                  </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </sc-for>
+
+          <sc-if value="{{ chanFx }}" hint-placeholder-val="{{ false }}">
+            <div class="es-static" aria-hidden="true" style="position: absolute; inset: -14px; z-index: 4; pointer-events: none; overflow: hidden; border-radius: 16px; background: #0B0B0B">
+              <svg class="es-jitter" width="110%" height="110%" style="position: absolute; left: -5%; top: -5%; opacity: .9"><filter id="es-tvnoise"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#es-tvnoise)"></rect></svg>
+              <div class="es-hline" style="position: absolute; left: 0; right: 0; top: 50%; height: 3px; background: #FFFFFF; box-shadow: 0 0 24px #FFFFFF"></div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{ isTelas }}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(520px circle at var(--cx) var(--cy), rgba(255,236,190,.07), rgba(0,0,0,.34) 62%)"></div>
+  </sc-if>
+
+  <sc-if value="{{ curtainShow }}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden">
+      <div class="es-curtain-l" style="position: absolute; top: 0; bottom: 0; left: 0; width: 51%; background: repeating-linear-gradient(90deg, #5E0A12 0 22px, #8E1420 22px 40px, #6A0C15 40px 58px); box-shadow: inset -30px 0 60px rgba(0,0,0,.6)"></div>
+      <div class="es-curtain-r" style="position: absolute; top: 0; bottom: 0; right: 0; width: 51%; background: repeating-linear-gradient(90deg, #6A0C15 0 18px, #8E1420 18px 36px, #5E0A12 36px 58px); box-shadow: inset 30px 0 60px rgba(0,0,0,.6)"></div>
+      <div class="es-valance" style="position: absolute; top: 0; left: 0; right: 0; height: 90px; background: linear-gradient(to bottom, #4A070E, #7A1019); border-bottom: 4px solid #C9A14A; box-shadow: 0 10px 30px rgba(0,0,0,.7)"></div>
+      <div class="es-countdown" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(12,10,8,.72)">
+        <div style="position: relative; width: 220px; height: 220px; border-radius: 50%; border: 3px solid #E8DCC8; display: flex; align-items: center; justify-content: center; background: #2A2520">
+          <div class="es-sweep" style="position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(255,255,255,.22) 0 90deg, transparent 90deg)"></div>
+          <div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(232,220,200,.5)"></div>
+          <div style="position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: rgba(232,220,200,.5)"></div>
+          <span class="es-num" style="font-family: 'Limelight', Georgia, serif; font-size: 120px; color: #F2EEE6; animation-delay: 0s">3</span>
+          <span class="es-num" style="font-family: 'Limelight', Georgia, serif; font-size: 120px; color: #F2EEE6; animation-delay: .5s">2</span>
+          <span class="es-num" style="font-family: 'Limelight', Georgia, serif; font-size: 120px; color: #F2EEE6; animation-delay: 1s">1</span>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="{{ ob.backCls }}" onClick="{{ closeBook }}" style="position: fixed; inset: 0; z-index: 70; background: radial-gradient(ellipse at center, rgba(34,26,16,.88), rgba(5,4,3,.97)); backdrop-filter: blur(10px); overflow: auto">
+      <div class="{{ ob.zoomCls }}" style="{{ ob.originStyle }}">
+      <div onClick="{{ stop }}" role="dialog" aria-modal="true" aria-label="{{ ob.title }}" style="position: relative; width: 940px; max-width: 100%; perspective: 2400px">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 500px; border-radius: 12px; box-shadow: 0 60px 120px -20px rgba(0,0,0,.95)">
+          <div style="{{ ob.leftStyle }}">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: rgba(229,199,122,.75)">Ex libris · Estante</span>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+              <svg width="120" height="16" viewBox="0 0 120 16" aria-hidden="true"><path d="M0 8h44M76 8h44" stroke="#C9A14A" stroke-width="1.2"></path><path d="M60 1l7 7-7 7-7-7z" fill="none" stroke="#C9A14A" stroke-width="1.2"></path></svg>
+              <span style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 700; font-size: 38px; line-height: 1.1; color: #E5C77A; text-shadow: 0 1px 0 rgba(0,0,0,.6)">{{ ob.title }}</span>
+              <span style="font-family: 'Playfair Display', Georgia, serif; font-size: 16px; color: rgba(241,221,176,.8)">{{ ob.creator }}</span>
+              <svg width="120" height="16" viewBox="0 0 120 16" aria-hidden="true"><path d="M0 8h44M76 8h44" stroke="#C9A14A" stroke-width="1.2"></path><path d="M60 1l7 7-7 7-7-7z" fill="none" stroke="#C9A14A" stroke-width="1.2"></path></svg>
+            </div>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: rgba(229,199,122,.75)">{{ ob.year }}</span>
+          </div>
+          <div style="position: relative; display: flex; flex-direction: column; gap: 16px; padding: 34px 36px 30px; background: #F4ECD8; color: #2A1E12; border-radius: 0 12px 12px 0; box-shadow: inset 18px 0 30px -18px rgba(80,50,20,.45)">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #6B5A45">Ficha de leitura</span>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <h2 style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.1">{{ ob.title }}</h2>
+              <span style="font-size: 14px; color: #6B5A45">{{ ob.meta }}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; align-items: baseline; gap: 10px">
+                <span style="font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 64px; line-height: .9; color: #2A1E12">{{ ob.pr.page }}</span>
+                <span style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 20px; color: #6B5A45">{{ ob.ofText }}</span>
+                <span style="margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #6B5A45">{{ ob.pctText }}</span>
+              </div>
+              <input class="es-range" type="range" min="0" max="{{ ob.rangeMax }}" value="{{ ob.pr.page }}" onChange="{{ ob.pr.setPage }}" aria-label="Página atual" style="width: 100%">
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #2A1E12">
+              <span>Página</span>
+              <span style="display: flex; align-items: center; gap: 4px"><button type="button" class="es-btn" onClick="{{ ob.pr.pageDec }}" aria-label="Diminuir página atual" style="width:34px;height:34px;padding:0;border-radius:50%;border:1px solid rgba(42,30,18,.3);background:transparent;color:#2A1E12;font:inherit;font-size:18px;display:flex;align-items:center;justify-content:center">−</button><input class="es-input es-nin" type="number" min="0" inputmode="numeric" aria-label="página atual" value="{{ ob.pr.page }}" onChange="{{ ob.pr.setPage }}" style="width:68px;height:34px;box-sizing:border-box;text-align:center;border-radius:8px;border:1px solid rgba(42,30,18,.3);background:#FFF9EC;color:#2A1E12;font-family:'IBM Plex Mono',monospace;font-size:14px"><button type="button" class="es-btn" onClick="{{ ob.pr.pageInc }}" aria-label="Aumentar página atual" style="width:34px;height:34px;padding:0;border-radius:50%;border:1px solid rgba(42,30,18,.3);background:transparent;color:#2A1E12;font:inherit;font-size:18px;display:flex;align-items:center;justify-content:center">+</button></span>
+              <span>de</span>
+              <input class="es-input es-nin" type="number" min="0" inputmode="numeric" aria-label="Total de páginas" value="{{ ob.pr.pages }}" onChange="{{ ob.pr.setPages }}" style="width:68px;height:34px;box-sizing:border-box;text-align:center;border-radius:8px;border:1px solid rgba(42,30,18,.3);background:#FFF9EC;color:#2A1E12;font-family:'IBM Plex Mono',monospace;font-size:14px">
+            </div>
+            <div role="group" aria-label="Nota" style="position: relative; display: flex">
+              <sc-for list="{{ ob.stars }}" as="s" hint-placeholder-count="5">
+                <button type="button" class="{{ s.cls }}" onClick="{{ s.set }}" aria-label="{{ s.label }}" style="width: 36px; height: 36px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="{{ s.fill }}" stroke="{{ s.stroke }}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" style="{{ s.svgStyle }}"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"></path></svg>
+                </button>
+              </sc-for>
+              <sc-if value="{{ ob.bursting }}" hint-placeholder-val="{{ false }}">
+                <span aria-hidden="true" style="position: absolute; top: 18px; left: {{ ob.burstLeft }}; width: 0; height: 0; pointer-events: none">
+                  <sc-for list="{{ sparks }}" as="k" hint-placeholder-count="0">
+                    <span style="{{ k.wrap }}"><span class="es-spark" style="{{ k.dot }}"></span></span>
+                  </sc-for>
+                </span>
+              </sc-if>
+            </div>
+            <div role="group" aria-label="Status" style="display: flex; flex-wrap: wrap; gap: 8px">
+              <sc-for list="{{ ob.statuses }}" as="o" hint-placeholder-count="3">
+                <button type="button" class="es-btn" onClick="{{ o.pick }}" aria-pressed="{{ o.pressed }}" style="{{ o.style }}">{{ o.label }}</button>
+              </sc-for>
+            </div>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #6B5A45">
+              Notas desta leitura
+              <textarea class="es-input" rows="3" placeholder="Uma frase marcante, uma ideia…" value="{{ ob.notes }}" onChange="{{ ob.setNotes }}" style="resize: vertical; min-height: 76px; box-sizing: border-box; padding: 2px 10px; border: 1px solid rgba(42,30,18,.25); border-radius: 8px; background: repeating-linear-gradient(to bottom, transparent 0 23px, rgba(42,30,18,.14) 23px 24px), #FFF9EC; line-height: 24px; font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 15px; letter-spacing: 0; text-transform: none; color: #2A1E12"></textarea>
+            </label>
+            <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; padding-right: 56px">
+              <button type="button" class="es-btn es-ghost" onClick="{{ ob.openMedia }}" style="height: 44px; padding: 0 14px; border: 1px solid rgba(42,30,18,.3); border-radius: 10px; background: transparent; color: #2A1E12; font: inherit; font-size: 14px; display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"></rect><rect x="6.5" y="6.5" width="11" height="11"></rect><path d="M2.5 2.5l2 2M21.5 2.5l-2 2M2.5 21.5l2-2M21.5 21.5l-2-2"></path><path d="M8 15.5l2.6-3 2 2 1.4-1.6 2 2.6"></path><circle cx="14.5" cy="9.5" r="1"></circle></svg>Trocar capa</button>
+              <sc-if value="{{ ob.hasCover }}" hint-placeholder-val="{{ false }}">
+                <button type="button" class="es-btn es-ghost" onClick="{{ ob.clearCover }}" style="height: 44px; padding: 0 14px; border: 1px solid rgba(42,30,18,.3); border-radius: 10px; background: transparent; color: #2A1E12; font: inherit; font-size: 14px">Tirar capa</button>
+              </sc-if>
+              <button type="button" class="es-btn es-ghost" onClick="{{ ob.remove }}" style="height: 44px; padding: 0 16px; border: 1px solid rgba(42,30,18,.3); border-radius: 10px; background: transparent; color: #2A1E12; font: inherit; font-size: 14px">Remover</button>
+              <button type="button" class="es-btn" onClick="{{ closeBook }}" style="height: 44px; padding: 0 22px; border: 0; border-radius: 10px; background: #2A1E12; color: #F4ECD8; font: inherit; font-size: 14px; font-weight: 600">Fechar livro</button>
+            </div>
+            <sc-if value="{{ ob.done }}" hint-placeholder-val="{{ false }}">
+              <div class="{{ ob.stampCls }}" aria-label="Lido">Lido</div>
+            </sc-if>
+            <button type="button" class="es-btn es-dogear" onClick="{{ ob.turnPage }}" aria-label="Virar página" title="Virar página (+1)" style="position: absolute; right: 0; bottom: 0; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 0 0 12px 0; background: linear-gradient(315deg, #120D09 0 50%, #CDBE98 50%, #E9DDBE 62%, #F4ECD8 80%); box-shadow: -2px -2px 8px rgba(0,0,0,.12)"></button>
+          </div>
+        </div>
+        <div class="es-cover" aria-hidden="true" style="{{ ob.coverStyle }}">
+          <span style="width: 70%; height: 10px; border-top: 2px solid #C9A14A; border-bottom: 2px solid #C9A14A"></span>
+          <span style="font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 40px; line-height: 1.05; color: #E5C77A; text-align: center; padding: 0 30px">{{ ob.title }}</span>
+          <span style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 16px; color: rgba(241,221,176,.85)">{{ ob.creator }}</span>
+          <span style="width: 70%; height: 10px; border-top: 2px solid #C9A14A; border-bottom: 2px solid #C9A14A"></span>
+        </div>
+        <sc-for list="{{ ob.sheets }}" as="sh" hint-placeholder-count="0">
+          <div class="es-sheet" aria-hidden="true" style="{{ sh.style }}"></div>
+        </sc-for>
+        <sc-if value="{{ ob.flipping }}" hint-placeholder-val="{{ false }}">
+          <div class="es-sheet" aria-hidden="true" style="z-index: 4; animation-duration: .5s"></div>
+        </sc-if>
+      </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ recap }}" hint-placeholder-val="{{ false }}">
+    <div class="es-fade" role="dialog" aria-modal="true" aria-label="Retrospectiva" style="position: fixed; inset: 0; z-index: 90; overflow: auto; background: #07070B; color: #EDEDF2; display: flex; align-items: flex-start; justify-content: center; padding: 64px 32px; box-sizing: border-box">
+      <div aria-hidden="true" style="position: fixed; inset: 0; pointer-events: none; overflow: hidden">
+        <div class="es-orb" style="width: 700px; height: 700px; left: -160px; top: -200px; background: #F4A261; opacity: .32"></div>
+        <div class="es-orb" style="width: 640px; height: 640px; right: -180px; top: 120px; background: #FF7EB6; opacity: .28; animation-delay: -7s"></div>
+        <div class="es-orb" style="width: 600px; height: 600px; left: 30%; bottom: -320px; background: #7AA7FF; opacity: .3; animation-delay: -13s"></div>
+      </div>
+      <button type="button" class="es-btn" onClick="{{ closeRecap }}" aria-label="Fechar retrospectiva" style="position: fixed; top: 24px; right: 24px; z-index: 2; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+      <div style="position: relative; width: 100%; max-width: 1100px; display: flex; flex-direction: column; gap: 40px">
+        <span class="es-tile" style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: #C9C9D3">Retrospectiva · {{ year }}</span>
+        <h2 aria-label="Seu acervo em números" style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 88px; line-height: .95; letter-spacing: -0.045em"><sc-for list="{{ recapLetters }}" as="c" hint-placeholder-count="10"><span aria-hidden="true" class="es-l0" style="{{ c.style }}">{{ c.ch }}</span></sc-for></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px">
+          <sc-for list="{{ recapTiles }}" as="r" hint-placeholder-count="6">
+            <div class="es-tile" style="{{ r.style }}">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #C9C9D3">{{ r.label }}</span>
+              <span style="{{ r.valueStyle }}">{{ r.value }}</span>
+              <span style="font-size: 14px; color: #B5B5C2">{{ r.sub }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ mgOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="{{ mg.backCls }}" onClick="{{ closeMg }}" style="position: fixed; inset: 0; z-index: 78; overflow: auto; background: #F3EFE6; color: #111111; font-family: Inter, system-ui, sans-serif">
+      <div aria-hidden="true" style="{{ mg.speedStyle }}"></div>
+      <div aria-hidden="true" style="position: fixed; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(17,17,17,.18) 1.4px, transparent 1.6px); background-size: 11px 11px; -webkit-mask-image: radial-gradient(circle at 100% 0%, #000, transparent 55%); mask-image: radial-gradient(circle at 100% 0%, #000, transparent 55%)"></div>
+      <span class="es-zoomword" aria-hidden="true" style="{{ mg.wordStyle }}">ZOOM!</span>
+      <div class="{{ mg.zoomCls }}" style="{{ mg.originStyle }}">
+        <div onClick="{{ stop }}" role="dialog" aria-modal="true" aria-label="Capítulos de {{ mg.title }}" style="position: relative; z-index: 4; width: 1200px; max-width: 100%; display: flex; flex-wrap: wrap; align-items: stretch; gap: 40px 48px">
+
+          <div style="flex: 1 1 440px; min-width: 0; background: #111111; padding: 6px; clip-path: polygon(0 1%, 100% 0, 98.5% 100%, 1% 98.5%)">
+            <div class="es-colorize" style="position: relative; height: 580px; overflow: hidden; background: {{ mg.bg }}; clip-path: polygon(0 1%, 100% 0, 98.5% 100%, 1% 98.5%)">
+              <sc-if value="{{ mg.hasImg }}" hint-placeholder-val="{{ false }}"><img src="{{ mg.cover }}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if>
+              <sc-if value="{{ mg.hasVid }}" hint-placeholder-val="{{ false }}"><video src="{{ mg.cover }}" loop playsinline muted onLoadedData="{{ playMuted }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video></sc-if>
+              <div style="position: absolute; inset: 0; background-image: radial-gradient(rgba(0,0,0,.3) 1.7px, transparent 1.9px); background-size: 9px 9px"></div>
+              <span style="position: absolute; top: 18px; left: 18px; padding: 6px 14px; background: #111111; color: #FFFFFF; font-family: 'Bangers', Impact, sans-serif; font-size: 22px; letter-spacing: .08em; transform: rotate(-2deg)">{{ mg.chTag }}</span>
+              <span style="position: absolute; left: 24px; right: 24px; bottom: 22px; font-family: 'Bangers', Impact, sans-serif; font-size: 86px; line-height: .88; letter-spacing: .03em; color: #FFFFFF; -webkit-text-stroke: 3px #111111; paint-order: stroke fill; text-shadow: 6px 6px 0 #111111">{{ mg.title }}</span>
+              <sc-if value="{{ mg.done }}" hint-placeholder-val="{{ false }}"><span class="es-kan es-kan-in" aria-label="Lido" style="width: 84px; height: 84px; font-size: 44px; top: 20px; right: 20px">完</span></sc-if>
+            </div>
+          </div>
+
+          <div class="es-panelin" style="position: relative; flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #E2245F">Coleção</span>
+                <span style="font-family: 'Bangers', Impact, sans-serif; font-size: 58px; line-height: .95; letter-spacing: .03em">{{ mg.title }}</span>
+                <span style="font-size: 14px; color: #444444">{{ mg.meta }}</span>
+              </div>
+              <button type="button" class="es-btn" onClick="{{ closeMg }}" aria-label="Fechar" style="width: 46px; height: 46px; flex: none; border: 3px solid #111111; border-radius: 4px; background: #FFFFFF; color: #111111; display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0 #111111"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <span style="font-family: 'Bangers', Impact, sans-serif; font-size: 20px; letter-spacing: .08em">Volumes</span>
+              <div role="group" aria-label="Volumes" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding-top: 12px">
+                <sc-for list="{{ mg.vols }}" as="v" hint-placeholder-count="3">
+                  <button type="button" class="es-btn es-spinechip" onClick="{{ v.pick }}" aria-pressed="{{ v.pressed }}" aria-label="{{ v.aria }}" style="{{ v.style }}"><span style="writing-mode: vertical-rl; font-family: 'Bangers', Impact, sans-serif; font-size: 18px; letter-spacing: .06em">{{ v.label }}</span></button>
+                </sc-for>
+                <button type="button" class="es-btn" onClick="{{ mg.addVol }}" aria-label="Adicionar volume" title="Adicionar volume" style="width: 40px; height: 92px; border: 3px dashed #111111; border-radius: 4px; background: transparent; color: #111111; font-family: 'Bangers', Impact, sans-serif; font-size: 26px">+</button>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px">
+                <span style="font-family: 'Bangers', Impact, sans-serif; font-size: 20px; letter-spacing: .08em">{{ mg.chLabel }}</span>
+                <span style="display: flex; align-items: center; gap: 8px">
+                  <button type="button" class="es-btn" onClick="{{ mg.toggleRtl }}" aria-pressed="{{ mg.rtlPressed }}" style="height: 32px; padding: 0 10px; border: 2px solid #111111; border-radius: 4px; background: {{ mg.rtlBg }}; color: #111111; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .06em">{{ mg.rtlLabel }}</button>
+                  <span style="display: flex; align-items: center; gap: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444">
+                    <button type="button" class="es-btn" onClick="{{ mg.cpvDec }}" aria-label="Menos capítulos por volume" style="width: 28px; height: 28px; padding: 0; border: 2px solid #111111; border-radius: 4px; background: #FFFFFF; color: #111111">−</button>
+                    {{ mg.cpv }}/vol
+                    <button type="button" class="es-btn" onClick="{{ mg.cpvInc }}" aria-label="Mais capítulos por volume" style="width: 28px; height: 28px; padding: 0; border: 2px solid #111111; border-radius: 4px; background: #FFFFFF; color: #111111">+</button>
+                  </span>
+                </span>
+              </div>
+              <div role="group" aria-label="Capítulos" style="{{ mg.gridStyle }}">
+                <sc-for list="{{ mg.chs }}" as="c" hint-placeholder-count="10">
+                  <button type="button" class="es-btn es-ep es-epin" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" aria-label="{{ c.aria }}" style="{{ c.style }}">{{ c.label }}</button>
+                </sc-for>
+              </div>
+              <sc-if value="{{ mg.volEnd }}" hint-placeholder-val="{{ false }}">
+                <div style="align-self: flex-start; padding: 8px 14px; border: 3px solid #111111; background: #111111; color: #FFFFFF; font-family: 'Bangers', Impact, sans-serif; font-size: 18px; letter-spacing: .08em; transform: rotate(-1deg)">{{ mg.volEndText }}</div>
+              </sc-if>
+            </div>
+
+            <div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 8px 0 18px">
+              <button type="button" class="es-btn es-bubblebtn" onClick="{{ mg.next }}" style="height: 64px; padding: 0 30px; border: 3px solid #111111; border-radius: 50%; background: #FFFFFF; color: #111111; font-family: 'Bangers', Impact, sans-serif; font-size: 24px; letter-spacing: .06em; box-shadow: 5px 5px 0 #111111">Próximo capítulo!</button>
+              <button type="button" class="es-btn" onClick="{{ mg.markDone }}" style="height: 48px; padding: 0 18px; border: 3px solid #111111; border-radius: 4px; background: #FFD400; color: #111111; font-family: 'Bangers', Impact, sans-serif; font-size: 20px; letter-spacing: .06em; box-shadow: 4px 4px 0 #111111">Terminei!</button>
+              <button type="button" class="es-btn" onClick="{{ closeMg }}" style="height: 48px; padding: 0 18px; border: 3px solid #111111; border-radius: 4px; background: #FFFFFF; color: #111111; font-family: 'Bangers', Impact, sans-serif; font-size: 20px; letter-spacing: .06em">Voltar</button>
+              <sc-if value="{{ mg.pop }}" hint-placeholder-val="{{ false }}"><span class="es-don" aria-hidden="true" style="left: 210px; top: -40px">ドン!</span></sc-if>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ tvOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="{{ tv.backCls }}" onClick="{{ closeTv }}" style="position: fixed; inset: 0; z-index: 78; background: radial-gradient(ellipse at center, rgba(20,16,12,.85), rgba(0,0,0,.96)); backdrop-filter: blur(8px); overflow: auto; font-family: Inter, system-ui, sans-serif">
+      <div class="{{ tv.zoomCls }}" style="{{ tv.originStyle }}">
+        <div onClick="{{ stop }}" role="dialog" aria-modal="true" aria-label="Temporadas e episódios de {{ tv.title }}" style="width: 1180px; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 40px 48px">
+
+          <div style="flex: 1 1 520px; min-width: 0; display: flex; gap: 18px; padding: 22px; border-radius: 34px; background: linear-gradient(160deg, #4A3F33, #1F1A15); box-shadow: inset 0 2px 0 rgba(255,255,255,.1), 0 50px 100px -30px rgba(0,0,0,.95)">
+            <div style="position: relative; flex: 1; min-width: 0; height: 440px; border-radius: 52px / 64px; overflow: hidden; background: #000000; box-shadow: inset 0 0 80px rgba(0,0,0,.9)">
+              <div class="es-crton" style="position: absolute; inset: 0; background: {{ tv.bg }}">
+                <sc-if value="{{ tv.hasImg }}" hint-placeholder-val="{{ false }}"><img src="{{ tv.cover }}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if>
+                <sc-if value="{{ tv.hasVid }}" hint-placeholder-val="{{ false }}"><video src="{{ tv.cover }}" loop playsinline muted onLoadedData="{{ playMuted }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video></sc-if>
+                <sc-if value="{{ tv.playTrailer }}" hint-placeholder-val="{{ false }}"><video class="es-trailer" src="{{ tv.trailer }}" loop playsinline muted onLoadedData="{{ playMuted }}" aria-label="Trailer de {{ tv.title }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video></sc-if>
+                <div style="position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,.05) 40%, rgba(0,0,0,.8))"></div>
+                <div style="position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.3) 0 2px, transparent 2px 4px)"></div>
+                <div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 30px 36px">
+                  <div style="display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 18px; color: #7CFFB2; text-shadow: 0 0 10px rgba(124,255,178,.8)"><span>{{ tv.ch }}</span><span>{{ tv.seasonTag }}</span></div>
+                  <div style="display: flex; flex-direction: column; gap: 10px">
+                    <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; color: #FFFFFF; text-shadow: 0 0 24px rgba(255,255,255,.4)">{{ tv.title }}</span>
+                    <span style="display: flex; align-items: center; gap: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 15px; color: #F2EEE6"><span class="es-rec" style="width: 10px; height: 10px; border-radius: 50%; background: #FF4D4D"></span>{{ tv.vhs }}</span>
+                  </div>
+                </div>
+                <div style="position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 35%); pointer-events: none"></div>
+              </div>
+            </div>
+            <div style="width: 56px; display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 18px">
+              <button type="button" class="es-btn es-knobbtn" onClick="{{ tv.knobSeason }}" aria-label="Próxima temporada" title="Próxima temporada" style="padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #C9C3B8; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .12em">
+                <span class="es-knob" style="position: relative; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7A7066, #231E19); box-shadow: 0 3px 8px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.15); {{ tv.knobS }}"><span style="position: absolute; left: 21px; top: 5px; width: 2px; height: 12px; border-radius: 1px; background: #E8DCC8"></span></span>TEMP
+              </button>
+              <button type="button" class="es-btn es-knobbtn" onClick="{{ tv.knobEp }}" aria-label="Próximo episódio" title="Próximo episódio" style="padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #C9C3B8; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .12em">
+                <span class="es-knob" style="position: relative; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7A7066, #231E19); box-shadow: 0 3px 8px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.15); {{ tv.knobE }}"><span style="position: absolute; left: 21px; top: 5px; width: 2px; height: 12px; border-radius: 1px; background: #E8DCC8"></span></span>EP
+              </button>
+              <span aria-hidden="true" style="width: 34px; height: 130px; border-radius: 6px; background: repeating-linear-gradient(to bottom, #14110E 0 4px, transparent 4px 8px)"></span>
+            </div>
+          </div>
+
+          <div class="es-panelin" style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 22px; color: #F2EEE6">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #7CFFB2">Sintonizando</span>
+                <span style="font-family: 'Limelight', Georgia, serif; font-size: 44px; line-height: 1.05; color: #F5D27A; text-shadow: 0 0 18px rgba(245,210,122,.45)">{{ tv.title }}</span>
+                <span style="font-size: 14px; color: #A39E95">{{ tv.meta }}</span>
+              </div>
+              <button type="button" class="es-btn" onClick="{{ closeTv }}" aria-label="Fechar" style="width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid rgba(245,210,122,.3); background: transparent; color: #F2EEE6; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #A39E95">Temporada</span>
+              <div role="group" aria-label="Temporadas" style="display: flex; flex-wrap: wrap; gap: 8px">
+                <sc-for list="{{ tv.seasons }}" as="sn" hint-placeholder-count="3">
+                  <button type="button" class="es-btn" onClick="{{ sn.pick }}" aria-pressed="{{ sn.pressed }}" style="{{ sn.style }}">{{ sn.label }}</button>
+                </sc-for>
+                <button type="button" class="es-btn" onClick="{{ tv.addSeason }}" aria-label="Adicionar temporada" title="Adicionar temporada" style="height: 40px; width: 40px; border-radius: 10px; border: 1px dashed rgba(245,210,122,.4); background: transparent; color: #F5D27A; font-family: 'IBM Plex Mono', monospace; font-size: 18px">+</button>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #A39E95">Episódios · {{ tv.viewLabel }}</span>
+                <span style="display: flex; align-items: center; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A39E95">
+                  <button type="button" class="es-btn" onClick="{{ tv.epsDec }}" aria-label="Menos episódios na temporada" style="width: 28px; height: 28px; padding: 0; border-radius: 6px; border: 1px solid rgba(245,210,122,.3); background: transparent; color: #F5D27A">−</button>
+                  {{ tv.epsCount }} eps
+                  <button type="button" class="es-btn" onClick="{{ tv.epsInc }}" aria-label="Mais episódios na temporada" style="width: 28px; height: 28px; padding: 0; border-radius: 6px; border: 1px solid rgba(245,210,122,.3); background: transparent; color: #F5D27A">+</button>
+                </span>
+              </div>
+              <div role="group" aria-label="Episódios" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+                <sc-for list="{{ tv.eps }}" as="e" hint-placeholder-count="10">
+                  <button type="button" class="es-btn es-ep es-epin" onClick="{{ e.pick }}" aria-label="{{ e.aria }}" aria-pressed="{{ e.pressed }}" style="{{ e.style }}">{{ e.label }}</button>
+                </sc-for>
+              </div>
+              <span style="font-size: 12px; color: #A39E95">Clique no episódio em que você parou. Os anteriores ficam marcados como vistos.</span>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px">
+              <sc-if value="{{ tv.hasTrailer }}" hint-placeholder-val="{{ false }}">
+                <button type="button" class="es-btn" onClick="{{ tv.toggleTrailer }}" style="height: 46px; padding: 0 18px; border-radius: 10px; border: 1px solid rgba(245,210,122,.4); background: transparent; color: #F5D27A; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase">{{ tv.trailerBtn }}</button>
+              </sc-if>
+              <button type="button" class="es-btn" onClick="{{ tv.markDone }}" style="height: 46px; padding: 0 18px; border-radius: 10px; border: 0; background: #F5D27A; color: #0A0A0A; font: inherit; font-size: 14px; font-weight: 600">Terminei a série</button>
+              <button type="button" class="es-btn" onClick="{{ closeTv }}" style="height: 46px; padding: 0 18px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: transparent; color: #F2EEE6; font: inherit; font-size: 14px">Voltar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ mediaOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="es-fade" onClick="{{ closeMedia }}" style="position: fixed; inset: 0; z-index: 80; background: rgba(5,5,8,.78); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif">
+      <div class="es-bookpop" onClick="{{ stop }}" role="dialog" aria-modal="true" aria-label="Imagem e trailer de {{ mx.title }}" style="width: 600px; max-width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; padding: 28px; border-radius: 22px; background: #15151C; border: 1px solid rgba(255,255,255,.1); color: #EDEDF2; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 40px 100px -20px rgba(0,0,0,.9)">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #9B9BA8">{{ mx.heading }}</span>
+            <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.02em">{{ mx.title }}</span>
+          </div>
+          <button type="button" class="es-btn" onClick="{{ closeMedia }}" aria-label="Fechar" style="width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: transparent; color: #EDEDF2; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
+
+        <sc-if value="{{ mx.showCover }}" hint-placeholder-val="{{ true }}">
+        <div style="position: relative; height: 200px; border-radius: 14px; overflow: hidden; background: repeating-linear-gradient(45deg, #1C1C25 0 10px, #181820 10px 20px); display: flex; align-items: center; justify-content: center">
+          <sc-if value="{{ mx.hasImg }}" hint-placeholder-val="{{ false }}"><img src="{{ mx.cover }}" alt="Imagem atual" onError="{{ coverFail }}" onLoad="{{ coverOk }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+          <sc-if value="{{ mx.hasVid }}" hint-placeholder-val="{{ false }}"><video src="{{ mx.cover }}" loop="" playsinline="" muted="" onLoadedData="{{ playMutedOk }}" onError="{{ coverFail }}" aria-label="Vídeo de capa atual" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></video></sc-if>
+          <sc-if value="{{ mx.none }}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; color: #9B9BA8">Sem imagem: usando a capa padrão</span></sc-if>
+        </div>
+
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #C9C9D3">
+          Link da imagem ou vídeo de capa
+          <span style="display: flex; gap: 8px">
+            <input class="es-input" type="url" placeholder="https://…/capa.jpg" value="{{ mediaLinkCover }}" onChange="{{ setMediaLinkCover }}" style="height:46px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#0E0E14;color:#EDEDF2;font:inherit;font-size:14px;flex:1;min-width:0">
+            <button type="button" class="es-btn" onClick="{{ mx.applyCover }}" style="height:46px;padding:0 18px;border-radius:12px;border:0;background:#EDEDF2;color:#0A0A0F;font:inherit;font-size:14px;font-weight:600">Usar link</button>
+          </span>
+        </label>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <label class="es-btn es-ghost es-imgbtn" style="height:42px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#EDEDF2;font:inherit;font-size:13px;display:flex;align-items:center;gap:8px;box-sizing:border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg> Escolher arquivo<input type="file" accept="image/*,video/*" onChange="{{ mx.changeCover }}" style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden"></label>
+          <sc-if value="{{ mx.hasAny }}" hint-placeholder-val="{{ false }}"><button type="button" class="es-btn es-ghost" onClick="{{ mx.clearCover }}" style="height:42px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#EDEDF2;font:inherit;font-size:13px;display:flex;align-items:center;gap:8px;box-sizing:border-box">Voltar à capa padrão</button></sc-if>
+        </div>
+
+        </sc-if>
+
+        <sc-if value="{{ mx.showTrailer }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #9B9BA8">Trailer · toca ao passar o mouse</span>
+            <sc-if value="{{ mx.hasTrailer }}" hint-placeholder-val="{{ false }}">
+              <video src="{{ mx.trailer }}" loop="" playsinline="" muted="" onLoadedData="{{ playMutedOk }}" onError="{{ trailerFail }}" aria-label="Trailer atual" style="width: 100%; height: 170px; border-radius: 12px; object-fit: cover; background: #000000"></video>
+            </sc-if>
+            <label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #C9C9D3">
+              Link do trailer (arquivo de vídeo)
+              <span style="display: flex; gap: 8px">
+                <input class="es-input" type="url" placeholder="https://…/trailer.mp4" value="{{ mediaLinkTrailer }}" onChange="{{ setMediaLinkTrailer }}" style="height:46px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#0E0E14;color:#EDEDF2;font:inherit;font-size:14px;flex:1;min-width:0">
+                <button type="button" class="es-btn" onClick="{{ mx.applyTrailer }}" style="height:46px;padding:0 18px;border-radius:12px;border:0;background:#EDEDF2;color:#0A0A0F;font:inherit;font-size:14px;font-weight:600">Usar link</button>
+              </span>
+            </label>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <label class="es-btn es-ghost es-imgbtn" style="height:42px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#EDEDF2;font:inherit;font-size:13px;display:flex;align-items:center;gap:8px;box-sizing:border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"></rect><path d="M17 10l5-3v10l-5-3z"></path></svg> Escolher arquivo<input type="file" accept="video/*" onChange="{{ mx.changeTrailer }}" style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden"></label>
+              <sc-if value="{{ mx.hasTrailer }}" hint-placeholder-val="{{ false }}"><button type="button" class="es-btn es-ghost" onClick="{{ mx.clearTrailer }}" style="height:42px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#EDEDF2;font:inherit;font-size:13px;display:flex;align-items:center;gap:8px;box-sizing:border-box">Tirar trailer</button></sc-if>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ hasMediaMsg }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="{{ mediaMsgStyle }}">{{ mediaMsg }}</div>
+        </sc-if>
+        <span style="font-size: 12px; line-height: 1.5; color: #9B9BA8">O link precisa apontar direto para o arquivo (ex.: termina em .jpg, .png, .webp, .mp4). Links do YouTube e de páginas não tocam aqui.</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ egg }}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: fixed; inset: 0; z-index: 85; pointer-events: none; overflow: hidden">
+      <sc-for list="{{ confetti }}" as="c" hint-placeholder-count="0">
+        <span class="{{ c.cls }}" style="{{ c.style }}"></span>
+      </sc-for>
+    </div>
+    <div class="es-toast" role="status" style="position: fixed; left: 50%; bottom: 40px; z-index: 86; margin-left: -220px; width: 440px; box-sizing: border-box; padding: 18px 22px; border-radius: 18px; background: rgba(14,14,20,.92); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(16px); color: #FFFFFF; display: flex; flex-direction: column; gap: 4px; pointer-events: none">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #FFC857">Achou um favorito</span>
+      <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 22px; font-weight: 700">{{ eggTitle }} · 5 estrelas</span>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"particles":{"editor":"range","default":50,"min":0,"max":90,"step":1},"curtain":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1860}}'>
+var ES_TYPES = {
+  livro: { label: 'Livros', one: 'Livro', hue: '#D4B46A' },
+  filme: { label: 'Filmes', one: 'Filme', hue: '#F5D27A' },
+  manga: { label: 'Mangás', one: 'Mangá', hue: '#FF7EB6' },
+  serie: { label: 'Séries', one: 'Série', hue: '#7CFFB2' }
+};
+var ES_PAGES = {
+  livros: { label: 'Livros', types: ['livro'], hue: '#D4B46A', dot: '#D4B46A', read: true },
+  mangas: { label: 'Mangás', types: ['manga'], hue: '#E2245F', dot: '#FF7EB6', read: true },
+  telas: { label: 'Filmes e Séries', types: ['filme', 'serie'], hue: '#F5D27A', dot: 'linear-gradient(135deg,#F5D27A 50%,#7CFFB2 50%)', read: false }
+};
+var ES_WORDS = {
+  read: { done: 'Lido', doing: 'Lendo', want: 'Quero ler', fDone: 'Lidos' },
+  watch: { done: 'Assistido', doing: 'Assistindo', want: 'Quero assistir', fDone: 'Assistidos' }
+};
+var ES_NEXT = { want: 'doing', doing: 'done', done: 'want' };
+var ES_SEED = [
+  { id: 1, type: 'livro', title: 'Dom Casmurro', creator: 'Machado de Assis', year: '1899', status: 'done', rating: 5, progress: '' },
+  { id: 2, type: 'livro', title: 'O Nome do Vento', creator: 'Patrick Rothfuss', year: '2007', status: 'doing', rating: 0, progress: 'Página 312 de 656' },
+  { id: 3, type: 'livro', title: 'Duna', creator: 'Frank Herbert', year: '1965', status: 'want', rating: 0, progress: '' },
+  { id: 13, type: 'livro', title: 'Cem Anos de Solidão', creator: 'Gabriel García Márquez', year: '1967', status: 'done', rating: 5, progress: '' },
+  { id: 14, type: 'livro', title: 'Torto Arado', creator: 'Itamar Vieira Junior', year: '2019', status: 'doing', rating: 0, progress: 'Página 120 de 264' },
+  { id: 15, type: 'livro', title: '1984', creator: 'George Orwell', year: '1949', status: 'done', rating: 4, progress: '' },
+  { id: 16, type: 'livro', title: 'A Hora da Estrela', creator: 'Clarice Lispector', year: '1977', status: 'done', rating: 4, progress: '' },
+  { id: 17, type: 'livro', title: 'O Hobbit', creator: 'J. R. R. Tolkien', year: '1937', status: 'want', rating: 0, progress: '' },
+  { id: 4, type: 'filme', title: 'Cidade de Deus', creator: 'Fernando Meirelles', year: '2002', status: 'done', rating: 5, progress: '' },
+  { id: 5, type: 'filme', title: 'A Viagem de Chihiro', creator: 'Hayao Miyazaki', year: '2001', status: 'done', rating: 4, progress: '' },
+  { id: 6, type: 'filme', title: 'Duna: Parte Dois', creator: 'Denis Villeneuve', year: '2024', status: 'want', rating: 0, progress: '' },
+  { id: 18, type: 'filme', title: 'Interestelar', creator: 'Christopher Nolan', year: '2014', status: 'done', rating: 5, progress: '' },
+  { id: 7, type: 'manga', title: 'Berserk', creator: 'Kentaro Miura', year: '1989', status: 'doing', rating: 0, progress: 'Cap. 210' },
+  { id: 8, type: 'manga', title: 'Vagabond', creator: 'Takehiko Inoue', year: '1998', status: 'done', rating: 5, progress: '' },
+  { id: 9, type: 'manga', title: 'Chainsaw Man', creator: 'Tatsuki Fujimoto', year: '2018', status: 'want', rating: 0, progress: '' },
+  { id: 19, type: 'manga', title: 'One Piece', creator: 'Eiichiro Oda', year: '1997', status: 'doing', rating: 0, progress: 'Cap. 1100' },
+  { id: 20, type: 'manga', title: 'Monster', creator: 'Naoki Urasawa', year: '1994', status: 'done', rating: 5, progress: '' },
+  { id: 10, type: 'serie', title: 'Dark', creator: 'Baran bo Odar', year: '2017', status: 'done', rating: 5, progress: '' },
+  { id: 11, type: 'serie', title: 'Ruptura', creator: 'Dan Erickson', year: '2022', status: 'doing', rating: 0, progress: 'T2 · E4' },
+  { id: 12, type: 'serie', title: 'Arcane', creator: 'Christian Linke', year: '2021', status: 'want', rating: 0, progress: '' },
+  { id: 21, type: 'serie', title: 'Breaking Bad', creator: 'Vince Gilligan', year: '2008', status: 'done', rating: 5, progress: '' }
+];
+var ES_EMPTY_DRAFT = { title: '', creator: '', year: '', type: 'livro', status: 'want', progress: '', cover: '', coverLink: '', trailerLink: '' };
+function esIsVideoUrl(u) { return /^data:video|^blob:/.test(u) ? false : /\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i.test(u); }
+function esIsYouTube(u) { return /(youtube\.com|youtu\.be|vimeo\.com)/i.test(u); }
+function esIsHttp(u) { return /^https?:\/\//i.test(u); }
+var ES_MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+var ES_COVERS = [
+  { band: '#D9562B', deep: '#6E2410' }, { band: '#2B7A62', deep: '#123A2E' }, { band: '#2F5BA8', deep: '#14284D' },
+  { band: '#A8324F', deep: '#4D1222' }, { band: '#C99A2E', deep: '#5C4410' }, { band: '#6A4BA8', deep: '#2C1D4D' }, { band: '#2E2E2E', deep: '#111111' }
+];
+var ES_GLYPHS = ['a', '§', '¶', '&', '“', '”', 'e', 'R', 'Q', 'g', 'ç', 'ã', '†', 'ff', 'M', '?'];
+var ES_MANGA_BG = ['#FF7EB6', '#7AD3FF', '#FFD400', '#B98CFF', '#FF8A5C', '#6EE7A8'];
+var ES_FILM_BG = ['linear-gradient(170deg,#3A0E14,#120406)', 'linear-gradient(170deg,#0E1F3A,#04080F)', 'linear-gradient(170deg,#2B1A3E,#0B0612)', 'linear-gradient(170deg,#3A2A0E,#100A03)'];
+var ES_TV_BG = ['radial-gradient(circle at 40% 40%,#1D5E52,#06211C)', 'radial-gradient(circle at 40% 40%,#4A2A6B,#140A22)', 'radial-gradient(circle at 40% 40%,#1E3D6B,#081426)', 'radial-gradient(circle at 40% 40%,#6B4A1E,#241706)'];
+var ES_SPANS = [[4, 3], [2, 3], [2, 2], [2, 2], [2, 2], [3, 2], [3, 2]];
+var ES_POLYS = ['polygon(0 0,100% 1.2%,99% 100%,1% 98.5%)', 'polygon(1.2% 1%,100% 0,98.8% 98.8%,0 100%)', 'polygon(0 1%,99% 0,100% 99%,1.6% 100%)'];
+var ES_ONO = ['ドン!', 'BAM!', 'POW!', 'ズキュン!', 'KABOOM!'];
+
+var ES_THEME = {
+  livros: {
+    bg: '#0D1310', text: '#EFE8DA', muted: '#A9B3A8', track: 'rgba(212,180,106,.14)', label: '#D6D0C2', grain: .08,
+    panel: 'display:flex;align-items:center;gap:22px;padding:16px 22px 16px 16px;background:rgba(212,180,106,.05);border:1px solid rgba(212,180,106,.22);border-radius:22px;backdrop-filter:blur(16px);',
+    h1: "margin:0;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:700;font-size:92px;line-height:.95;letter-spacing:-0.02em;color:#EFE8DA;text-shadow:0 0 40px rgba(212,180,106,.3);",
+    hwrap: '', pillWrap: 'display:flex;flex-wrap:wrap;gap:6px;padding:5px;background:rgba(212,180,106,.05);border:1px solid rgba(212,180,106,.18);border-radius:999px;',
+    pillShape: 'height:36px;padding:0 16px;border-radius:999px;font-family:Inter,sans-serif;font-size:13px;font-weight:500;', pillOn: 'background:#D4B46A;color:#14110B;border:0;', pillOff: 'background:transparent;color:#D6D0C2;border:0;',
+    input: 'background:rgba(239,232,218,.05);border:1px solid rgba(212,180,106,.22);color:#EFE8DA;border-radius:999px;',
+    cta: 'background:#D4B46A;color:#14110B;border:0;border-radius:999px;box-shadow:0 10px 30px -8px rgba(212,180,106,.6);',
+    form: 'background:rgba(16,24,20,.9);border:1px solid rgba(212,180,106,.22);border-radius:22px;backdrop-filter:blur(20px);',
+    field: 'background:#121A16;border:1px solid rgba(212,180,106,.22);color:#EFE8DA;border-radius:12px;',
+    save: 'background:#D4B46A;color:#14110B;border:0;border-radius:12px;', ghost: 'background:transparent;border:1px solid rgba(212,180,106,.3);color:#D6D0C2;border-radius:12px;',
+    empty: 'border:1px dashed rgba(212,180,106,.28);border-radius:24px;'
+  },
+  mangas: {
+    bg: '#F3EFE6', text: '#111111', muted: '#444444', track: 'rgba(0,0,0,.1)', label: '#111111', grain: .14,
+    panel: 'display:flex;align-items:center;gap:22px;padding:16px 22px 16px 16px;background:#FFFFFF;border:3px solid #111111;border-radius:4px;box-shadow:6px 6px 0 #111111;',
+    h1: "margin:0;font-family:'Bangers',Impact,sans-serif;font-weight:400;font-size:100px;line-height:.9;letter-spacing:.03em;color:#111111;",
+    hwrap: 'position:relative;align-self:flex-start;padding:22px 64px 26px;background:#FFFFFF;border:4px solid #111111;border-radius:50%;box-shadow:6px 6px 0 #111111;',
+    pillWrap: 'display:flex;flex-wrap:wrap;gap:10px;',
+    pillShape: "height:42px;padding:0 16px;border-radius:4px;font-family:'Bangers',Impact,sans-serif;font-size:19px;letter-spacing:.06em;box-shadow:3px 3px 0 #111111;", pillOn: 'background:#111111;color:#FFFFFF;border:3px solid #111111;', pillOff: 'background:#FFFFFF;color:#111111;border:3px solid #111111;',
+    input: 'background:#FFFFFF;border:3px solid #111111;color:#111111;border-radius:4px;box-shadow:3px 3px 0 #111111;',
+    cta: "background:#FFD400;color:#111111;border:3px solid #111111;border-radius:4px;box-shadow:4px 4px 0 #111111;font-family:'Bangers',Impact,sans-serif;font-size:21px;letter-spacing:.06em;",
+    form: 'background:#FFFFFF;border:4px solid #111111;border-radius:4px;box-shadow:8px 8px 0 #111111;',
+    field: 'background:#FFFFFF;border:3px solid #111111;color:#111111;border-radius:4px;',
+    save: "background:#FFD400;color:#111111;border:3px solid #111111;border-radius:4px;font-family:'Bangers',Impact,sans-serif;font-size:20px;letter-spacing:.06em;", ghost: 'background:#FFFFFF;border:3px solid #111111;color:#111111;border-radius:4px;',
+    empty: 'border:4px dashed #111111;border-radius:4px;'
+  },
+  telas: {
+    bg: '#060608', text: '#F2EEE6', muted: '#A39E95', track: 'rgba(245,210,122,.12)', label: '#D9D3C7', grain: .14,
+    panel: 'display:flex;align-items:center;gap:22px;padding:16px 22px 16px 16px;background:rgba(245,210,122,.05);border:1px solid rgba(245,210,122,.28);border-radius:14px;',
+    h1: "margin:0;font-family:'Limelight',Georgia,serif;font-weight:400;font-size:82px;line-height:1;color:#F5D27A;text-shadow:0 0 18px rgba(245,210,122,.55),0 0 60px rgba(245,170,60,.35);",
+    hwrap: '', pillWrap: 'display:flex;flex-wrap:wrap;gap:6px;padding:5px;background:rgba(245,210,122,.04);border:1px solid rgba(245,210,122,.2);border-radius:10px;',
+    pillShape: "height:36px;padding:0 16px;border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;", pillOn: 'background:#F5D27A;color:#0A0A0A;border:0;', pillOff: 'background:transparent;color:#D9D3C7;border:0;',
+    input: 'background:rgba(245,210,122,.05);border:1px solid rgba(245,210,122,.25);color:#F2EEE6;border-radius:8px;',
+    cta: 'background:#F5D27A;color:#0A0A0A;border:0;border-radius:8px;box-shadow:0 0 30px -4px rgba(245,210,122,.6);',
+    form: 'background:rgba(14,12,10,.92);border:1px solid rgba(245,210,122,.28);border-radius:14px;',
+    field: 'background:#0E0D0B;border:1px solid rgba(245,210,122,.25);color:#F2EEE6;border-radius:8px;',
+    save: 'background:#F5D27A;color:#0A0A0A;border:0;border-radius:8px;', ghost: 'background:transparent;border:1px solid rgba(245,210,122,.3);color:#D9D3C7;border-radius:8px;',
+    empty: 'border:1px dashed rgba(245,210,122,.3);border-radius:14px;'
+  }
+};
+
+function esRand(seed) {
+  var s = seed;
+  return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+}
+var ES_PARTICLES = (function () {
+  var r = esRand(11), out = [];
+  for (var i = 0; i < 90; i++) out.push({ left: r() * 100, top: r() * 100, size: 1 + r() * 3, dur: 10 + r() * 20, delay: -r() * 30, op: .4 + r() * .5, b: r() < .5 });
+  return out;
+})();
+var ES_CONFETTI = (function () {
+  var r = esRand(5), cols = ['#FFC857', '#FF7EB6', '#7AA7FF', '#5EE6C8', '#F4A261', '#FFFFFF', '#B98CFF'], out = [];
+  for (var i = 0; i < 80; i++) {
+    var w = 6 + r() * 8;
+    out.push({
+      cls: 'es-conf ' + (r() < .5 ? 'es-cA' : 'es-cB'),
+      style: 'left:' + (r() * 100).toFixed(1) + '%;width:' + w.toFixed(0) + 'px;height:' + (w * (r() < .5 ? .45 : 1)).toFixed(0) + 'px;background:' + cols[i % cols.length] + ';border-radius:' + (r() < .3 ? '50%' : '2px') + ';animation-duration:' + (2.2 + r() * 2.4).toFixed(2) + 's;animation-delay:' + (r() * .9).toFixed(2) + 's;'
+    });
+  }
+  return out;
+})();
+var ES_SPARKS = ['#FFC857', '#FF7EB6', '#7AA7FF', '#5EE6C8', '#FFC857', '#F4A261', '#FFFFFF', '#FFC857'].map(function (c, i) {
+  return { wrap: 'position:absolute;left:0;top:0;width:0;height:0;transform:rotate(' + (i * 45) + 'deg);', dot: 'position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:' + c + ';box-shadow:0 0 8px ' + c + ';' };
+});
+var ES_CORN = [0, 40, 80, 120, 160, 200, 240, 280, 320].map(function (a, i) {
+  return { wrap: 'position:absolute;left:50%;top:50%;width:0;height:0;transform:rotate(' + a + 'deg);', dot: 'position:absolute;left:-7px;top:-7px;width:' + (12 + (i % 3) * 3) + 'px;height:' + (11 + (i % 2) * 3) + 'px;background:#FFF4D6;border-radius:48% 52% 40% 60% / 55% 45% 55% 45%;box-shadow:inset -2px -2px 0 #F0C96A;animation-delay:' + (0.45 + i * 0.03).toFixed(2) + 's;' };
+});
+
+function esHexA(hex, a) {
+  var h = hex.replace('#', '');
+  var n = parseInt(h, 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function esPct(p) {
+  var m = /(\d+)\D+(\d+)/.exec(p || '');
+  if (!m) return null;
+  var a = +m[1], b = +m[2];
+  return b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : null;
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { items: ES_SEED, section: 'livros', sub: 'all', filter: 'all', query: '', adding: false, draft: ES_EMPTY_DRAFT, nextId: 100, wave: 0, enter: 0, burst: null, fx: null, chan: false, open: null, recap: false, onoIdx: 0, enterWave: -1, collapsed: false, heroId: null, hoverId: null, playId: null, tv: null, tvClosing: false, mg: null, mgClosing: false, mgVol: 1, mgRtl: false, mgPop: false, bookClosing: false, openO: null, flipOn: false, tvSeason: 1, tvTrailer: false, media: null, mediaLinkCover: '', mediaLinkTrailer: '', mediaMsg: '', mediaOk: false };
+    this.timers = {};
+  }
+
+  componentWillUnmount() {
+    var t = this.timers;
+    Object.keys(t).forEach(function (k) { clearTimeout(t[k]); });
+  }
+
+  later(key, ms, patch) {
+    var self = this;
+    clearTimeout(this.timers[key]);
+    this.timers[key] = setTimeout(function () { self.setState(patch); }, ms);
+  }
+
+  setItem(id, patch) {
+    this.setState({ items: this.state.items.map(function (x) { return x.id === id ? Object.assign({}, x, patch) : x; }) });
+  }
+
+  setStatus(x, status) {
+    this.setItem(x.id, { status: status });
+    if (status === 'done') {
+      this.setState({ fx: { id: x.id } });
+      this.later('fx', 1700, { fx: null });
+    }
+  }
+
+  rate(x, n) {
+    var nr = x.rating === n ? 0 : n;
+    this.setItem(x.id, { rating: nr });
+    if (nr) {
+      this.setState({ burst: { id: x.id, n: n }, onoIdx: (this.state.onoIdx + 1) % ES_ONO.length });
+      this.later('burst', 1450, { burst: null });
+    }
+  }
+
+  remove(x) {
+    this.setState({ items: this.state.items.filter(function (y) { return y.id !== x.id; }), open: this.state.open === x.id ? null : this.state.open });
+  }
+
+  readImage(e, done) {
+    var input = e && e.target;
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    if (/^video\//.test(file.type)) {
+      done(URL.createObjectURL(file), true);
+      try { input.value = ''; } catch (err) {}
+      return;
+    }
+    if (!/^image\//.test(file.type)) return;
+    var reader = new FileReader();
+    reader.onload = function () { done(String(reader.result)); };
+    reader.readAsDataURL(file);
+    try { input.value = ''; } catch (err) {}
+  }
+
+  progOf(x) {
+    var p = x.progress || '', m;
+    if (x.type === 'livro') {
+      m = /(\d+)\D+(\d+)/.exec(p);
+      if (m) return { page: +m[1], pages: +m[2] };
+      m = /(\d+)/.exec(p);
+      return { page: m ? +m[1] : 0, pages: 0 };
+    }
+    if (x.type === 'manga') { m = /(\d+)/.exec(p); return { ch: m ? +m[1] : 0 }; }
+    m = /T\D*(\d+)\D+E\D*(\d+)/i.exec(p);
+    if (m) return { season: +m[1], ep: +m[2] };
+    m = /(\d+)/.exec(p);
+    return { season: m ? +m[1] : 1, ep: 0 };
+  }
+
+  setProg(x, v) {
+    var txt, any, done = false;
+    if (x.type === 'livro') {
+      if (v.pages > 0 && v.page > v.pages) v.page = v.pages;
+      txt = 'Página ' + v.page + (v.pages ? ' de ' + v.pages : '');
+      any = v.page > 0; done = v.pages > 0 && v.page >= v.pages;
+    } else if (x.type === 'manga') {
+      txt = 'Cap. ' + v.ch; any = v.ch > 0;
+    } else {
+      txt = 'T' + v.season + ' · E' + v.ep; any = v.ep > 0;
+    }
+    var patch = { progress: txt };
+    if (done && x.status !== 'done') { patch.status = 'done'; this.setState({ fx: { id: x.id } }); this.later('fx', 1700, { fx: null }); }
+    else if (any && x.status === 'want') patch.status = 'doing';
+    this.setItem(x.id, patch);
+  }
+
+  progFns(x) {
+    var self = this, v = this.progOf(x);
+    var num = function (e) { var n = parseInt(e.target.value, 10); return isNaN(n) || n < 0 ? 0 : n; };
+    var set = function (k, val) { var o = Object.assign({}, v); o[k] = Math.max(0, val); self.setProg(x, o); };
+    return {
+      page: v.page, pages: v.pages, ch: v.ch, season: v.season, ep: v.ep,
+      pageDec: function () { set('page', v.page - 1); }, pageInc: function () { set('page', v.page + 1); },
+      setPage: function (e) { set('page', num(e)); }, setPages: function (e) { set('pages', num(e)); },
+      chDec: function () { set('ch', v.ch - 1); }, chInc: function () { set('ch', v.ch + 1); }, setCh: function (e) { set('ch', num(e)); },
+      sDec: function () { var o = Object.assign({}, v, { season: Math.max(1, v.season - 1), ep: 1 }); self.setProg(x, o); },
+      sInc: function () { var o = Object.assign({}, v, { season: v.season + 1, ep: 1 }); self.setProg(x, o); },
+      setS: function (e) { set('season', num(e)); },
+      eDec: function () { set('ep', v.ep - 1); }, eInc: function () { set('ep', v.ep + 1); }, setE: function (e) { set('ep', num(e)); }
+    };
+  }
+
+  openMedia(x, focus) {
+    var isLocal = function (u) { return !u || /^(data|blob):/.test(u); };
+    this.setState({ media: x.id, mediaFocus: focus || 'cover', mediaLinkCover: isLocal(x.cover) ? '' : x.cover, mediaLinkTrailer: isLocal(x.trailer) ? '' : x.trailer, mediaMsg: '', mediaOk: false });
+  }
+
+  linkCheck(u) {
+    if (!u) return 'Cole um link primeiro.';
+    if (!esIsHttp(u)) return 'O link precisa começar com http:// ou https://.';
+    if (esIsYouTube(u)) return 'Links do YouTube/Vimeo não tocam aqui: esta página não pode incorporar players de outros sites. Use o link direto de um arquivo de vídeo ou escolha um arquivo.';
+    return '';
+  }
+
+  coverFns(x) {
+    var self = this;
+    return {
+      hasCover: !!x.cover && !x.coverVideo,
+      hasVideo: !!x.cover && !!x.coverVideo,
+      hasMedia: !!x.cover,
+      cover: x.cover || '',
+      changeCover: function (e) { self.readImage(e, function (url, isVid) { self.setItem(x.id, { cover: url, coverVideo: !!isVid }); }); },
+      clearCover: function () { self.setItem(x.id, { cover: '', coverVideo: false }); },
+      openMedia: function () { self.openMedia(x); },
+      mediaLabel: (x.type === 'filme' || x.type === 'serie') ? 'Imagem e trailer' : 'Trocar imagem'
+    };
+  }
+
+  setDraft(key, value) {
+    var d = Object.assign({}, this.state.draft);
+    d[key] = value;
+    this.setState({ draft: d });
+  }
+
+  starsFor(x, theme, size) {
+    var self = this, burst = this.state.burst;
+    var bursting = !!burst && burst.id === x.id;
+    var pal = theme === 'livrosDark' ? { on: '#D4B46A', onS: '#D4B46A', off: 'none', offS: '#5F6A62' }
+      : theme === 'mangas' ? { on: '#FFD400', onS: '#111111', off: '#FFFFFF', offS: '#111111' }
+      : theme === 'livros' ? { on: '#C9971C', onS: '#8A6410', off: 'none', offS: '#A08A6A' }
+      : { on: '#F5D27A', onS: '#F5D27A', off: 'none', offS: '#5E5A52' };
+    return [1, 2, 3, 4, 5].map(function (n) {
+      var lit = n <= x.rating;
+      return {
+        cls: 'es-star' + (bursting && lit ? ' es-popstar' : ''),
+        svgStyle: 'animation-delay:' + (n * 50) + 'ms;' + (lit && theme === 'telas' ? 'filter:drop-shadow(0 0 6px rgba(245,210,122,.7));' : ''),
+        fill: lit ? pal.on : pal.off,
+        stroke: lit ? pal.onS : pal.offS,
+        label: 'Dar nota ' + n + ' de 5 para ' + x.title,
+        set: function () { self.rate(x, n); }
+      };
+    });
+  }
+
+  renderVals() {
+    var self = this;
+    var st = this.state;
+    var pCount = this.props.particles ?? 50;
+    var curtainOn = this.props.curtain ?? true;
+    var page = ES_PAGES[st.section];
+    var T = ES_THEME[st.section];
+    var words = page.read ? ES_WORDS.read : ES_WORDS.watch;
+    var isLivros = st.section === 'livros', isMangas = st.section === 'mangas', isTelas = st.section === 'telas';
+    var hue = isTelas && st.sub !== 'all' ? ES_TYPES[st.sub].hue : page.hue;
+    var q = st.query.trim().toLowerCase();
+    var now = new Date();
+    var fx = st.fx, burst = st.burst;
+
+    var inSection = st.items.filter(function (x) {
+      return page.types.indexOf(x.type) >= 0 && (!isTelas || st.sub === 'all' || x.type === st.sub);
+    });
+    var searched = inSection.filter(function (x) {
+      return !q || x.title.toLowerCase().indexOf(q) >= 0 || x.creator.toLowerCase().indexOf(q) >= 0;
+    });
+    var visible = searched.filter(function (x) { return st.filter === 'all' || x.status === st.filter; });
+
+    /* ambient */
+    var particles;
+    if (isLivros) {
+      particles = ES_PARTICLES.slice(0, Math.min(pCount, 40)).map(function (p, i) {
+        return { ch: ES_GLYPHS[i % ES_GLYPHS.length], cls: 'es-glyph ' + (p.b ? 'es-gA' : 'es-gB'), style: 'left:' + p.left.toFixed(1) + '%;font-size:' + (14 + p.size * 8).toFixed(0) + 'px;color:rgba(212,180,106,' + (p.op * .35).toFixed(2) + ');animation-duration:' + (p.dur * 1.4 + 14).toFixed(1) + 's;animation-delay:' + (p.delay * 1.5).toFixed(1) + 's;' };
+      });
+    } else if (isMangas) {
+      particles = ES_PARTICLES.slice(0, Math.min(pCount, 40)).map(function (p) {
+        var w = 9 + p.size * 2.4;
+        return { ch: '', cls: 'es-petal ' + (p.b ? 'es-fA' : 'es-fB'), style: 'left:' + p.left.toFixed(1) + '%;width:' + w.toFixed(1) + 'px;height:' + (w * .62).toFixed(1) + 'px;background:' + (p.b ? '#FFB7D0' : '#FF8FB8') + ';border-radius:80% 0 80% 0;opacity:' + p.op.toFixed(2) + ';box-shadow:inset -2px -2px 0 rgba(200,60,110,.25);animation-duration:' + (p.dur * .7 + 6).toFixed(1) + 's;animation-delay:' + (p.delay * 1.2).toFixed(1) + 's;' };
+      });
+    } else {
+      particles = ES_PARTICLES.slice(0, pCount).map(function (p) {
+        return { ch: '', cls: 'es-speck', style: 'left:' + p.left.toFixed(1) + '%;top:' + p.top.toFixed(1) + '%;width:' + (p.size * .8).toFixed(1) + 'px;height:' + (p.size * .8).toFixed(1) + 'px;background:#FFFFFF;animation-duration:' + (0.25 + (p.dur % 1)).toFixed(2) + 's;animation-delay:' + (p.delay * .03).toFixed(2) + 's;' };
+      });
+    }
+    var scratches = [12, 37, 64, 88].map(function (l, i) {
+      return { style: 'left:' + l + '%;animation-duration:' + (2.6 + i * .5).toFixed(1) + 's;animation-delay:-' + (i * .8).toFixed(1) + 's;' };
+    });
+
+    /* nav */
+    var nav = Object.keys(ES_PAGES).map(function (key) {
+      var p = ES_PAGES[key];
+      var on = st.section === key;
+      return {
+        label: p.label,
+        current: on ? 'page' : 'false',
+        count: st.items.filter(function (x) { return p.types.indexOf(x.type) >= 0; }).length,
+        isL: key === 'livros', isM: key === 'mangas', isT: key === 'telas',
+        iconWrap: 'display:flex;align-items:center;justify-content:center;width:22px;height:22px;transition:color .4s ease,filter .4s ease;' + (on ? 'color:' + (key === 'mangas' ? '#FF7EB6' : p.hue) + ';filter:drop-shadow(0 0 8px ' + esHexA(key === 'mangas' ? '#FF7EB6' : p.hue, .8) + ');' : 'color:#C9C9D3;'),
+        style: 'display:flex;justify-content:' + (st.collapsed ? 'center' : 'space-between') + ';align-items:center;width:100%;min-height:48px;padding:0 ' + (st.collapsed ? '0' : '14px') + ';border-radius:14px;font:inherit;font-size:15px;text-align:left;' +
+          (on ? 'background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:#FFFFFF;font-weight:600;' : 'background:transparent;border:1px solid transparent;color:#C9C9D3;'),
+        pick: function () {
+          if (st.section === key) return;
+          self.setState({ section: key, sub: 'all', filter: 'all', query: '', adding: false, open: null, enter: self.state.enter + 1, wave: self.state.wave + 1, enterWave: self.state.wave + 1 });
+        }
+      };
+    });
+
+    var subs = [{ key: 'all', label: 'Tudo', ch: 'CH 01' }, { key: 'filme', label: 'Filmes', ch: 'CH 02' }, { key: 'serie', label: 'Séries', ch: 'CH 03' }].map(function (s) {
+      var on = st.sub === s.key;
+      var c = s.key === 'serie' ? '#7CFFB2' : '#F5D27A';
+      return {
+        label: s.label, ch: s.ch,
+        pressed: on ? 'true' : 'false',
+        count: st.items.filter(function (x) { return s.key === 'all' ? (x.type === 'filme' || x.type === 'serie') : x.type === s.key; }).length,
+        style: "height:44px;padding:0 18px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:10px;" +
+          (on ? 'background:' + esHexA(c, .12) + ';color:' + c + ';border:1px solid ' + esHexA(c, .5) + ';box-shadow:0 0 26px -4px ' + esHexA(c, .55) + ',inset 0 0 12px ' + esHexA(c, .15) + ';text-shadow:0 0 8px ' + esHexA(c, .7) + ';' : 'background:transparent;color:#C9C3B8;border:1px solid rgba(255,255,255,.12);'),
+        pick: function () {
+          if (st.sub === s.key) return;
+          self.setState({ sub: s.key, filter: 'all', chan: true, wave: self.state.wave + 1 });
+          self.later('chan', 700, { chan: false });
+        }
+      };
+    });
+
+    var filterDefs = [{ key: 'all', label: 'Todos' }, { key: 'doing', label: words.doing }, { key: 'done', label: words.fDone }, { key: 'want', label: words.want }];
+    var filters = filterDefs.map(function (f) {
+      var on = st.filter === f.key;
+      return {
+        label: f.label,
+        pressed: on ? 'true' : 'false',
+        count: searched.filter(function (x) { return f.key === 'all' || x.status === f.key; }).length,
+        style: 'display:flex;align-items:center;gap:8px;' + T.pillShape + (on ? T.pillOn : T.pillOff),
+        pick: function () { self.setState({ filter: f.key, wave: self.state.wave + 1 }); }
+      };
+    });
+
+    var bars = Object.keys(ES_TYPES).map(function (k) {
+      var all = st.items.filter(function (x) { return x.type === k; });
+      var done = all.filter(function (x) { return x.status === 'done'; }).length;
+      var pc = all.length ? Math.round(done / all.length * 100) : 0;
+      var c = k === 'livro' ? '#D4B46A' : k === 'manga' ? '#FF7EB6' : k === 'filme' ? '#F5D27A' : '#7CFFB2';
+      return { label: ES_TYPES[k].label, text: done + '/' + all.length, style: 'height:100%;width:' + pc + '%;border-radius:4px;background:' + c + ';box-shadow:0 0 12px ' + esHexA(c, .7) + ';' };
+    });
+
+    var rated = st.items.filter(function (x) { return x.rating > 0; });
+    var avgNum = rated.length ? rated.reduce(function (a, x) { return a + x.rating; }, 0) / rated.length : 0;
+    var avg = rated.length ? avgNum.toFixed(1).replace('.', ',') : '—';
+
+    var doneHere = inSection.filter(function (x) { return x.status === 'done'; }).length;
+    var doingHere = inSection.filter(function (x) { return x.status === 'doing'; }).length;
+    var wantHere = inSection.filter(function (x) { return x.status === 'want'; }).length;
+    var pct = inSection.length ? Math.round(doneHere / inSection.length * 100) : 0;
+
+    var heading = page.label;
+    var wv = st.wave % 2;
+    var letters = heading.split('').map(function (ch, i) {
+      return { ch: ch === ' ' ? ' ' : ch, cls: 'es-l' + wv, style: 'animation-delay:' + (i * 45 + (isTelas && curtainOn && st.wave === st.enterWave ? 2200 : 0)) + 'ms' };
+    });
+    var month = ES_MONTHS[now.getMonth()] + ' ' + now.getFullYear();
+    var eyebrow = isLivros ? 'Biblioteca · ' + month + ' · ' + inSection.length + ' volumes'
+      : isMangas ? 'Vol. ' + inSection.length + ' · ' + month + ' · edição especial'
+      : 'Em cartaz · ' + month + ' · ' + inSection.length + ' títulos';
+
+    /* livros: 3D books */
+    function esBookDims(w, h, d) {
+      return {
+        dims: 'width:' + w + 'px;height:' + h + 'px;',
+        front: 'left:0;width:' + w + 'px;height:' + h + 'px;display:flex;flex-direction:column;overflow:hidden;border-radius:2px 6px 6px 2px;transform:translateZ(' + (d / 2) + 'px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);',
+        back: 'left:0;width:' + w + 'px;height:' + h + 'px;border-radius:6px 2px 2px 6px;transform:rotateY(180deg) translateZ(' + (d / 2) + 'px);',
+        spine: 'left:' + (-d / 2) + 'px;width:' + d + 'px;height:' + h + 'px;transform:rotateY(-90deg);display:flex;align-items:center;justify-content:center;overflow:hidden;',
+        pages: 'left:' + (w - d / 2) + 'px;width:' + d + 'px;height:' + (h - 6) + 'px;top:3px;transform:rotateY(90deg);background:repeating-linear-gradient(90deg,#F1E8D4 0 1px,#D8CCB0 1px 2px);box-shadow:inset 0 0 8px rgba(0,0,0,.25);'
+      };
+    }
+    function esBookObj(x, size) {
+      var cv = ES_COVERS[x.id % ES_COVERS.length];
+      var w = size === 'hero' ? 236 : 164, h = size === 'hero' ? 348 : 242, d = size === 'hero' ? 46 : 32;
+      var o = esBookDims(w, h, d);
+      var pc = esPct(x.progress);
+      var L = size === 'hero' ? 40 + Math.round((pc || 30) * .4) : 22 + Math.round((pc || 30) * .3);
+      o.back += 'background:' + cv.deep + ';';
+      o.spine += 'background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.1),rgba(0,0,0,.35)),' + cv.band + ';';
+      o.title = x.title; o.creator = x.creator || '—'; o.band = cv.band; o.deep = cv.deep;
+      o.spineText = "writing-mode:vertical-rl;transform:rotate(180deg);font-family:'Playfair Display',Georgia,serif;font-weight:600;font-size:" + (size === 'hero' ? 15 : 11) + 'px;letter-spacing:.06em;color:#F3E9D2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:' + (h - 30) + 'px;';
+      o.titleStyle = "font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:" + (size === 'hero' ? (x.title.length > 16 ? 24 : 30) : (x.title.length > 16 ? 16 : 20)) + 'px;line-height:1.08;color:#1D1A16;';
+      o.authorSize = size === 'hero' ? '14px' : '11px';
+      o.tiny = size === 'hero' ? '10px' : '7px';
+      o.logoW = size === 'hero' ? '42px' : '30px'; o.logoH = size === 'hero' ? '28px' : '20px';
+      o.done = x.status === 'done';
+      o.reading = x.status === 'doing';
+      o.ribbon = 'right:' + (size === 'hero' ? 26 : 18) + 'px;bottom:-' + L + 'px;height:' + (L + 40) + 'px;';
+      o.open = function (e) {
+        var r = e && e.currentTarget ? e.currentTarget.getBoundingClientRect() : null;
+        clearTimeout(self.timers.book);
+        self.setState({ open: x.id, bookClosing: false, openO: r ? { ox: Math.round(r.left + r.width / 2), oy: Math.round(r.top + r.height / 2) } : null });
+      };
+      Object.assign(o, self.coverFns(x));
+      return o;
+    }
+    var bookObjs = isLivros ? visible.map(function (x, i) {
+      var o = esBookObj(x, 'grid');
+      var s = x.status;
+      o.delay = (i * 70) + 'ms';
+      o.statusLabel = ES_WORDS.read[s] + (x.rating ? ' · ' + '★★★★★'.slice(0, x.rating) : '');
+      o.statusStyle = "margin-top:4px;padding:4px 10px;border-radius:999px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;" + (s === 'done' ? 'background:rgba(212,180,106,.14);color:#E2CB8E;' : s === 'doing' ? 'background:rgba(193,39,45,.18);color:#F2A3A0;' : 'background:rgba(239,232,218,.06);color:#C4CBC2;');
+      return o;
+    }) : [];
+    var readingNow = isLivros && !q && (st.filter === 'all' || st.filter === 'doing') ? inSection.filter(function (x) { return x.status === 'doing'; }) : [];
+    var heroItem = readingNow.filter(function (x) { return x.id === st.heroId; })[0] || readingNow[0];
+    var hero = null;
+    if (heroItem) {
+      hero = esBookObj(heroItem, 'hero');
+      var hp = esPct(heroItem.progress);
+      hero.meta = [heroItem.creator, heroItem.year].filter(Boolean).join(' · ');
+      hero.hasPct = hp !== null;
+      hero.pr = self.progFns(heroItem);
+      hero.pctText = hp !== null ? hp + '%' : '—';
+      hero.progress = heroItem.progress || 'Sem progresso registrado';
+      hero.barStyle = 'height:100%;width:' + (hp || 0) + '%;border-radius:8px;background:linear-gradient(90deg,#B8902E,#F0D58C);box-shadow:0 0 16px rgba(212,180,106,.7);';
+      hero.advance = function () {
+        var m = /(\d+)(\D+)(\d+)/.exec(heroItem.progress || '');
+        if (!m) return;
+        var total = +m[3], next = Math.min(total, +m[1] + 10);
+        var txt = (heroItem.progress || '').replace(m[0], next + m[2] + m[3]);
+        self.setItem(heroItem.id, { progress: txt });
+        if (next >= total) self.setStatus(heroItem, 'done');
+      };
+    }
+    var others = readingNow.filter(function (x) { return !heroItem || x.id !== heroItem.id; }).map(function (x) {
+      var p2 = esPct(x.progress);
+      return { title: x.title, band: ES_COVERS[x.id % ES_COVERS.length].band, pctText: p2 !== null ? p2 + '%' : '', pick: function () { self.setState({ heroId: x.id }); } };
+    });
+
+    /* open book */
+    var openItem = st.items.filter(function (x) { return x.id === st.open; })[0];
+    var ob = null;
+    if (openItem) {
+      var oc = ES_COVERS[openItem.id % ES_COVERS.length].deep;
+      var opc = esPct(openItem.progress);
+      var leather = 'radial-gradient(circle at 30% 20%,rgba(255,255,255,.1),transparent 60%),linear-gradient(135deg,rgba(0,0,0,.15),rgba(0,0,0,.45)),' + oc;
+      ob = {
+        title: openItem.title, creator: openItem.creator, year: openItem.year,
+        meta: [openItem.creator, openItem.year].filter(Boolean).join(' · '),
+        done: openItem.status === 'done',
+        stampCls: 'es-stamp' + (fx && fx.id === openItem.id ? ' es-stamp-in' : ''),
+        hasPct: openItem.status === 'doing' && opc !== null,
+        pr: this.progFns(openItem),
+        zoomCls: st.bookClosing ? 'es-tvzoom-out' : 'es-tvzoom',
+        backCls: st.bookClosing ? 'es-tvback-out' : 'es-tvback',
+        originStyle: 'min-height:100%;box-sizing:border-box;padding:40px 24px;display:flex;align-items:center;justify-content:center;transform-origin:' + (st.openO ? st.openO.ox + 'px ' + st.openO.oy + 'px' : '50% 50%') + ';',
+        sheets: [0, 1, 2, 3, 4].map(function (k) { return { style: 'z-index:2;animation-delay:' + (1.6 + k * .13).toFixed(2) + 's;' }; }),
+        flipping: st.flipOn,
+        ofText: (function () { var v0 = self.progOf(openItem); return v0.pages ? 'de ' + v0.pages + ' páginas' : 'defina o total abaixo'; })(),
+        rangeMax: Math.max(1, self.progOf(openItem).pages || 1000),
+        notes: openItem.notes || '',
+        setNotes: function (e) { self.setItem(openItem.id, { notes: e.target.value }); },
+        turnPage: function () {
+          var v0 = self.progOf(openItem);
+          self.setProg(openItem, { page: v0.page + 1, pages: v0.pages });
+          self.setState({ flipOn: true });
+          self.later('flip', 520, { flipOn: false });
+        },
+        progress: openItem.progress, pctText: opc !== null ? opc + '%' : '',
+        pctStyle: 'height:100%;width:' + (opc || 0) + '%;border-radius:6px;background:#B3261E;',
+        stars: this.starsFor(openItem, 'livros'),
+        bursting: !!burst && burst.id === openItem.id,
+        burstLeft: burst ? ((burst.n - 1) * 36 + 18) + 'px' : '0px',
+        statuses: [['want', 'Quero ler'], ['doing', 'Lendo'], ['done', 'Lido']].map(function (o) {
+          var on = openItem.status === o[0];
+          return {
+            label: o[1], pressed: on ? 'true' : 'false',
+            style: 'height:40px;padding:0 16px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;' + (on ? 'background:#2A1E12;color:#F4ECD8;border:1px solid #2A1E12;' : 'background:transparent;color:#2A1E12;border:1px solid rgba(42,30,18,.3);'),
+            pick: function () { self.setStatus(openItem, o[0]); }
+          };
+        }),
+        remove: function () { self.remove(openItem); },
+        hasCover: !!openItem.cover,
+        changeCover: this.coverFns(openItem).changeCover,
+        openMedia: this.coverFns(openItem).openMedia,
+        clearCover: this.coverFns(openItem).clearCover,
+        leftStyle: 'display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:36px 28px;border-radius:12px 0 0 12px;background:' + leather + ';box-shadow:inset -18px 0 30px -18px rgba(0,0,0,.7);',
+        coverStyle: 'position:absolute;top:0;right:0;width:50%;height:100%;border-radius:0 12px 12px 0;background:' + (openItem.cover && !openItem.coverVideo ? 'url("' + openItem.cover + '") center/cover no-repeat,' : '') + leather + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;box-shadow:inset 14px 0 20px -10px rgba(0,0,0,.6);z-index:3;'
+      };
+    }
+
+    /* mangás */
+    var mangas = isMangas ? visible.map(function (x, i) {
+      var sp = ES_SPANS[i % ES_SPANS.length];
+      var poly = ES_POLYS[i % ES_POLYS.length];
+      var big = sp[0] >= 3 && sp[1] >= 3;
+      var s = x.status;
+      var stStyle = s === 'done' ? 'background:#111111;color:#FFD400;' : s === 'doing' ? 'background:#FF5C8A;color:#111111;' : 'background:#FFFFFF;color:#111111;';
+      return {
+        title: x.title,
+        creator: x.creator || '—',
+        year: x.year,
+        bg: ES_MANGA_BG[x.id % ES_MANGA_BG.length],
+        outer: 'grid-column:span ' + sp[0] + ';grid-row:span ' + sp[1] + ';background:#111111;padding:5px;clip-path:' + poly + ';animation-delay:' + (i * 90) + 'ms;',
+        inner: 'height:100%;display:flex;flex-direction:column;background:#FFFFFF;overflow:hidden;clip-path:' + poly + ';',
+        titleStyle: "position:absolute;left:18px;right:18px;bottom:14px;font-family:'Bangers',Impact,sans-serif;font-size:" + (big ? 76 : 44) + 'px;line-height:.9;letter-spacing:.03em;color:#FFFFFF;-webkit-text-stroke:2.5px #111111;paint-order:stroke fill;text-shadow:5px 5px 0 #111111;',
+        hasProgress: s === 'doing' && !!x.progress,
+        progress: x.progress,
+        done: s === 'done',
+        kanCls: 'es-kan' + (fx && fx.id === x.id ? ' es-kan-in' : ''),
+        bursting: !!burst && burst.id === x.id,
+        stars: self.starsFor(x, 'mangas'),
+        statusLabel: ES_WORDS.read[s],
+        pr: self.progFns(x),
+        openMg: function (e) {
+          var r = e.currentTarget.getBoundingClientRect();
+          var c0 = self.progOf(x).ch || 0, cpv0 = x.cpv || 10;
+          clearTimeout(self.timers.mg);
+          self.setState({ mg: { id: x.id, ox: Math.round(r.left + r.width / 2), oy: Math.round(r.top + r.height / 2) }, mgClosing: false, mgVol: Math.max(1, Math.ceil(c0 / cpv0)), mgPop: false });
+        },
+        statusStyle: "height:32px;padding:0 10px;border:2px solid #111111;border-radius:4px;font-family:'Bangers',Impact,sans-serif;font-size:16px;letter-spacing:.06em;" + stStyle,
+        cycle: function () { self.setStatus(x, ES_NEXT[s]); },
+        remove: function () { self.remove(x); },
+        hasCover: !!x.cover && !x.coverVideo, hasVideo: !!x.cover && !!x.coverVideo, cover: x.cover || '', changeCover: self.coverFns(x).changeCover, openMedia: self.coverFns(x).openMedia, mediaLabel: 'Trocar imagem',
+        dots: 'position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,' + (x.cover ? '.18' : '.45') + ') 1.7px, transparent 1.9px);background-size:9px 9px;'
+      };
+    }) : [];
+
+    /* filmes e séries */
+    var telas = isTelas ? visible.map(function (x, i) {
+      var s = x.status;
+      var isF = x.type === 'filme';
+      var stStyle = s === 'done' ? 'background:rgba(245,210,122,.14);color:#F5D27A;border:1px solid rgba(245,210,122,.45);'
+        : s === 'doing' ? 'background:rgba(255,90,90,.12);color:#FFA197;border:1px solid rgba(255,110,110,.4);'
+        : 'background:transparent;color:#C9C3B8;border:1px solid rgba(255,255,255,.16);';
+      return {
+        title: x.title,
+        creator: x.creator || '—',
+        year: x.year,
+        meta: [isF ? 'Filme' : 'Série', x.creator, x.year].filter(Boolean).join(' · '),
+        isFilme: isF, isSerie: !isF,
+        pr: isF ? {} : self.progFns(x),
+        openTv: function (e) {
+          var r = e.currentTarget.getBoundingClientRect();
+          var v0 = self.progOf(x);
+          clearTimeout(self.timers.tv);
+          self.setState({ tv: { id: x.id, ox: Math.round(r.left + r.width / 2), oy: Math.round(r.top + r.height / 2) }, tvClosing: false, tvSeason: v0.season || 1, tvTrailer: false });
+        },
+        bg: isF ? ES_FILM_BG[x.id % ES_FILM_BG.length] : ES_TV_BG[x.id % ES_TV_BG.length],
+        ch: 'CH ' + (10 + x.id % 89),
+        vhs: s === 'doing' ? ('REC · ' + (x.progress || 'em andamento')) : s === 'done' ? 'FIM · ' + x.year : 'EM BREVE',
+        reading: s === 'doing',
+        delay: (i * 80 + (curtainOn && st.wave === st.enterWave ? 2000 : 0)) + 'ms',
+        clap: !!fx && fx.id === x.id,
+        stars: self.starsFor(x, 'telas'),
+        bursting: !!burst && burst.id === x.id,
+        burstLeft: burst ? ((burst.n - 1) * 30 + 15) + 'px' : '0px',
+        statusLabel: ES_WORDS.watch[s],
+        statusStyle: "height:32px;padding:0 12px;border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:8px;" + stStyle,
+        cycle: function () { self.setStatus(x, ES_NEXT[s]); },
+        remove: function () { self.remove(x); },
+        hasCover: !!x.cover && !x.coverVideo, hasVideo: !!x.cover && !!x.coverVideo, hasMedia: !!x.cover, cover: x.cover || '', changeCover: self.coverFns(x).changeCover, openMedia: self.coverFns(x).openMedia, mediaLabel: 'Trocar imagem', openTrailer: function () { self.openMedia(x, 'trailer'); },
+        hasTrailer: !!x.trailer, trailer: x.trailer || '',
+        trailerLabel: x.trailer ? 'Trocar trailer' : 'Adicionar trailer',
+        pending: !!x.trailer && st.hoverId === x.id && st.playId !== x.id,
+        playing: !!x.trailer && st.playId === x.id,
+        hoverIn: function () {
+          self.setState({ hoverId: x.id });
+          if (x.trailer) self.later('trailer', 1000, { playId: x.id });
+        },
+        hoverOut: function () {
+          clearTimeout(self.timers.trailer);
+          self.setState({ hoverId: null, playId: null });
+        },
+        changeTrailer: function (e) {
+          var input = e && e.target, file = input && input.files && input.files[0];
+          if (!file || !/^video\//.test(file.type)) return;
+          if (x.trailer && x.trailer.indexOf('blob:') === 0) { try { URL.revokeObjectURL(x.trailer); } catch (err) {} }
+          self.setItem(x.id, { trailer: URL.createObjectURL(file) });
+          try { input.value = ''; } catch (err) {}
+        }
+      };
+    }) : [];
+
+    /* media editor */
+    var mediaItem = st.media !== null ? st.items.filter(function (x) { return x.id === st.media; })[0] : null;
+    var mx = { title: '' };
+    if (mediaItem) {
+      var mi = mediaItem, cf = self.coverFns(mi);
+      var isTela = mi.type === 'filme' || mi.type === 'serie';
+      mx = {
+        title: mi.title,
+        heading: st.mediaFocus === 'trailer' ? 'Trailer · toca ao passar o mouse' : 'Imagem da capa',
+        showCover: st.mediaFocus !== 'trailer',
+        showTrailer: isTela && st.mediaFocus === 'trailer',
+        isTela: isTela,
+        cover: mi.cover || '', hasImg: !!mi.cover && !mi.coverVideo, hasVid: !!mi.cover && !!mi.coverVideo, none: !mi.cover, hasAny: !!mi.cover,
+        trailer: mi.trailer || '', hasTrailer: !!mi.trailer,
+        changeCover: function (e) { cf.changeCover(e); self.setState({ mediaMsg: 'Arquivo aplicado.', mediaOk: true, mediaLinkCover: '' }); },
+        clearCover: function () { cf.clearCover(); self.setState({ mediaLinkCover: '', mediaMsg: '' }); },
+        applyCover: function () {
+          var u = self.state.mediaLinkCover.trim();
+          var err = self.linkCheck(u);
+          if (err) { self.setState({ mediaMsg: err, mediaOk: false }); return; }
+          self.setItem(mi.id, { cover: u, coverVideo: esIsVideoUrl(u) });
+          self.setState({ mediaMsg: 'Link aplicado. Se a prévia acima ficar vazia, o site não permite usar a imagem aqui.', mediaOk: true });
+        },
+        applyTrailer: function () {
+          var u = self.state.mediaLinkTrailer.trim();
+          var err = self.linkCheck(u);
+          if (err) { self.setState({ mediaMsg: err, mediaOk: false }); return; }
+          self.setItem(mi.id, { trailer: u });
+          self.setState({ mediaMsg: 'Trailer aplicado. Ele toca ao deixar o mouse sobre o card por 1 segundo.', mediaOk: true });
+        },
+        changeTrailer: function (e) {
+          var input = e && e.target, file = input && input.files && input.files[0];
+          if (!file || !/^video\//.test(file.type)) return;
+          if (mi.trailer && mi.trailer.indexOf('blob:') === 0) { try { URL.revokeObjectURL(mi.trailer); } catch (err) {} }
+          self.setItem(mi.id, { trailer: URL.createObjectURL(file) });
+          self.setState({ mediaMsg: 'Trailer aplicado.', mediaOk: true, mediaLinkTrailer: '' });
+          try { input.value = ''; } catch (err) {}
+        },
+        clearTrailer: function () { self.setItem(mi.id, { trailer: '' }); self.setState({ mediaLinkTrailer: '', mediaMsg: '' }); }
+      };
+    }
+
+    /* mangá: volumes & capítulos */
+    var mgItem = st.mg ? st.items.filter(function (x) { return x.id === st.mg.id; })[0] : null;
+    var mg = {};
+    if (mgItem) {
+      var gi = mgItem, ch = self.progOf(gi).ch || 0, cpv = gi.cpv || 10;
+      var curVol = Math.max(1, Math.ceil(ch / cpv));
+      var viewVol = st.mgVol || curVol;
+      var nVols = Math.max(gi.vols || 1, curVol + (ch > 0 && ch % cpv === 0 ? 1 : 0), viewVol);
+      var ox = st.mg.ox, oy = st.mg.oy;
+      mg = {
+        title: gi.title,
+        meta: [gi.creator, gi.year].filter(Boolean).join(' · '),
+        bg: ES_MANGA_BG[gi.id % ES_MANGA_BG.length],
+        cover: gi.cover || '', hasImg: !!gi.cover && !gi.coverVideo, hasVid: !!gi.cover && !!gi.coverVideo,
+        done: gi.status === 'done',
+        chTag: ch > 0 ? 'Cap. ' + ch + ' · Vol. ' + curVol : 'Ainda não começou',
+        chLabel: 'Vol. ' + viewVol + ' · caps. ' + ((viewVol - 1) * cpv + 1) + '–' + (viewVol * cpv),
+        cpv: cpv,
+        cpvDec: function () { self.setItem(gi.id, { cpv: Math.max(1, cpv - 1) }); },
+        cpvInc: function () { self.setItem(gi.id, { cpv: cpv + 1 }); },
+        rtlPressed: st.mgRtl ? 'true' : 'false',
+        rtlBg: st.mgRtl ? '#FFD400' : '#FFFFFF',
+        rtlLabel: st.mgRtl ? 'Leitura ← japonesa' : 'Leitura → ocidental',
+        toggleRtl: function () { self.setState({ mgRtl: !self.state.mgRtl }); },
+        gridStyle: 'display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;direction:' + (st.mgRtl ? 'rtl' : 'ltr') + ';',
+        volEnd: ch > 0 && ch % cpv === 0,
+        volEndText: 'Fim do Vol. ' + curVol + ' · Continua…',
+        pop: st.mgPop,
+        addVol: function () { self.setItem(gi.id, { vols: nVols + 1 }); self.setState({ mgVol: nVols + 1 }); },
+        next: function () {
+          var nc = ch + 1;
+          self.setProg(gi, { ch: nc });
+          self.setState({ mgVol: Math.ceil(nc / cpv), mgPop: true });
+          self.later('mgpop', 900, { mgPop: false });
+        },
+        markDone: function () { self.setStatus(gi, 'done'); },
+        zoomCls: st.mgClosing ? 'es-tvzoom-out' : 'es-tvzoom',
+        backCls: st.mgClosing ? 'es-tvback-out' : 'es-tvback',
+        originStyle: 'position:relative;z-index:4;min-height:100%;box-sizing:border-box;padding:48px 40px;display:flex;align-items:center;justify-content:center;transform-origin:' + ox + 'px ' + oy + 'px;',
+        speedStyle: 'position:fixed;inset:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at ' + ox + 'px ' + oy + 'px,rgba(17,17,17,0) 0deg 4deg,rgba(17,17,17,.08) 4deg 5deg);',
+        wordStyle: 'left:' + ox + 'px;top:' + oy + 'px;',
+        vols: [], chs: []
+      };
+      for (var vn = 1; vn <= nVols; vn++) {
+        (function (n) {
+          var on = viewVol === n, read = n < curVol || gi.status === 'done';
+          var col = ES_MANGA_BG[(gi.id + n) % ES_MANGA_BG.length];
+          mg.vols.push({
+            label: 'Vol. ' + n,
+            aria: 'Volume ' + n + (read ? ' (lido)' : ''),
+            pressed: on ? 'true' : 'false',
+            style: 'width:40px;height:' + (on ? 104 : 92) + 'px;padding:0;border:3px solid #111111;border-radius:3px;color:#111111;display:flex;align-items:center;justify-content:center;box-shadow:3px 3px 0 #111111;background:' + (read ? 'radial-gradient(rgba(0,0,0,.35) 1.4px, transparent 1.6px) 0 0/7px 7px,' : '') + col + ';' + (on ? 'outline:3px solid #FFD400;outline-offset:2px;' : ''),
+            pick: function () { self.setState({ mgVol: n }); }
+          });
+        })(vn);
+      }
+      for (var cn = (viewVol - 1) * cpv + 1; cn <= viewVol * cpv; cn++) {
+        (function (n, idx) {
+          var current = n === ch, read = n < ch || gi.status === 'done';
+          mg.chs.push({
+            label: n,
+            aria: 'Capítulo ' + n + (current ? ' (atual)' : read ? ' (lido)' : ''),
+            pressed: current ? 'true' : 'false',
+            style: "height:48px;border-radius:4px;font-family:'Bangers',Impact,sans-serif;font-size:20px;letter-spacing:.04em;color:#111111;animation-delay:" + (650 + idx * 30) + 'ms;' + (current ? 'background:#FFD400;border:3px solid #111111;box-shadow:4px 4px 0 #111111;' : read ? 'background:radial-gradient(rgba(0,0,0,.28) 1.3px, transparent 1.5px) 0 0/7px 7px,#FFFFFF;border:2px solid #111111;' : 'background:#FFFFFF;border:2px solid #111111;'),
+            pick: function () { self.setProg(gi, { ch: n }); }
+          });
+        })(cn, cn - (viewVol - 1) * cpv);
+      }
+    }
+
+    /* tv: seasons & episodes */
+    var tvItem = st.tv ? st.items.filter(function (x) { return x.id === st.tv.id; })[0] : null;
+    var tv = {};
+    if (tvItem) {
+      var ti = tvItem, tvv = self.progOf(ti);
+      var nSeasons = Math.max(ti.seasons || 1, tvv.season || 1, st.tvSeason || 1);
+      var nEps = Math.max(ti.epsPer || 10, st.tvSeason === tvv.season ? tvv.ep : 0);
+      var setSE = function (sn, ep) {
+        var patch = {};
+        self.setProg(ti, { season: sn, ep: ep });
+      };
+      tv = {
+        title: ti.title,
+        meta: ['Série', ti.creator, ti.year].filter(Boolean).join(' · '),
+        ch: 'CH ' + (10 + ti.id % 89),
+        bg: ES_TV_BG[ti.id % ES_TV_BG.length],
+        cover: ti.cover || '', hasImg: !!ti.cover && !ti.coverVideo, hasVid: !!ti.cover && !!ti.coverVideo,
+        trailer: ti.trailer || '', hasTrailer: !!ti.trailer, playTrailer: !!ti.trailer && st.tvTrailer,
+        trailerBtn: st.tvTrailer ? 'Parar trailer' : 'Ver trailer na TV',
+        toggleTrailer: function () { self.setState({ tvTrailer: !self.state.tvTrailer }); },
+        seasonTag: 'T' + tvv.season + ' · E' + tvv.ep,
+        vhs: tvv.ep > 0 ? 'Parou em T' + tvv.season + ' · E' + tvv.ep : 'Ainda não começou',
+        viewLabel: 'Temporada ' + st.tvSeason,
+        epsCount: nEps,
+        knobS: 'transform:rotate(' + (st.tvSeason * 40) + 'deg);',
+        knobE: 'transform:rotate(' + (tvv.ep * 30) + 'deg);',
+        knobSeason: function () { self.setState({ tvSeason: st.tvSeason >= nSeasons ? 1 : st.tvSeason + 1 }); },
+        knobEp: function () {
+          var sn = st.tvSeason, ep = (sn === tvv.season ? tvv.ep : 0) + 1;
+          if (ep > nEps) ep = 1;
+          setSE(sn, ep);
+        },
+        addSeason: function () { self.setItem(ti.id, { seasons: nSeasons + 1 }); self.setState({ tvSeason: nSeasons + 1 }); },
+        epsDec: function () { self.setItem(ti.id, { epsPer: Math.max(1, nEps - 1) }); },
+        epsInc: function () { self.setItem(ti.id, { epsPer: nEps + 1 }); },
+        markDone: function () { self.setStatus(ti, 'done'); },
+        zoomCls: st.tvClosing ? 'es-tvzoom-out' : 'es-tvzoom',
+        backCls: st.tvClosing ? 'es-tvback-out' : 'es-tvback',
+        originStyle: 'min-height:100%;box-sizing:border-box;padding:48px 40px;display:flex;align-items:center;justify-content:center;transform-origin:' + st.tv.ox + 'px ' + st.tv.oy + 'px;',
+        seasons: [],
+        eps: []
+      };
+      for (var sn = 1; sn <= nSeasons; sn++) {
+        (function (n) {
+          var on = st.tvSeason === n, cur = tvv.season === n;
+          tv.seasons.push({
+            label: 'T' + n,
+            pressed: on ? 'true' : 'false',
+            style: "height:40px;min-width:52px;padding:0 14px;border-radius:10px;font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.06em;" + (on ? 'background:#7CFFB2;color:#06140C;border:1px solid #7CFFB2;box-shadow:0 0 22px -4px rgba(124,255,178,.7);' : cur ? 'background:rgba(124,255,178,.1);color:#7CFFB2;border:1px solid rgba(124,255,178,.4);' : 'background:transparent;color:#D9D3C7;border:1px solid rgba(255,255,255,.14);'),
+            pick: function () { self.setState({ tvSeason: n }); }
+          });
+        })(sn);
+      }
+      for (var en = 1; en <= nEps; en++) {
+        (function (n) {
+          var sv = st.tvSeason;
+          var current = tvv.season === sv && tvv.ep === n;
+          var seen = sv < tvv.season || (sv === tvv.season && n < tvv.ep) || ti.status === 'done';
+          tv.eps.push({
+            label: (seen && !current ? '✓ ' : '') + n,
+            aria: 'Temporada ' + sv + ', episódio ' + n + (current ? ' (atual)' : seen ? ' (visto)' : ''),
+            pressed: current ? 'true' : 'false',
+            style: "height:46px;border-radius:10px;font-family:'IBM Plex Mono',monospace;font-size:14px;animation-delay:" + (650 + n * 25) + 'ms;' + (current ? 'background:#F5D27A;color:#0A0A0A;border:1px solid #F5D27A;box-shadow:0 0 26px -4px rgba(245,210,122,.8);font-weight:600;' : seen ? 'background:rgba(245,210,122,.08);color:#C9B47E;border:1px solid rgba(245,210,122,.2);' : 'background:rgba(255,255,255,.03);color:#F2EEE6;border:1px solid rgba(255,255,255,.12);'),
+            pick: function () { setSE(sv, n); }
+          });
+        })(en);
+      }
+    }
+
+    /* recap */
+    var cnt = function (t, s) { return st.items.filter(function (x) { return x.type === t && (!s || x.status === s); }).length; };
+    var fav = st.items.filter(function (x) { return x.rating === 5; })[0];
+    var tileBase = 'display:flex;flex-direction:column;gap:10px;padding:28px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(14px);';
+    var tileVal = function (c, small) { return "font-family:'Bricolage Grotesque',Inter,sans-serif;font-weight:800;font-size:" + (small ? 40 : 84) + 'px;line-height:1;letter-spacing:-0.04em;color:' + c + ';text-shadow:0 0 40px ' + esHexA(c, .5) + ';'; };
+    var recapDefs = [
+      { label: 'Livros lidos', value: cnt('livro', 'done'), sub: 'de ' + cnt('livro') + ' na estante', c: '#F4A261' },
+      { label: 'Mangás lidos', value: cnt('manga', 'done'), sub: 'de ' + cnt('manga') + ' na coleção', c: '#FF7EB6' },
+      { label: 'Filmes assistidos', value: cnt('filme', 'done'), sub: 'de ' + cnt('filme') + ' na lista', c: '#F5D27A' },
+      { label: 'Séries assistidas', value: cnt('serie', 'done'), sub: 'de ' + cnt('serie') + ' na lista', c: '#7CFFB2' },
+      { label: 'Nota média', value: avg, sub: rated.length + ' títulos avaliados', c: '#7AA7FF' },
+      { label: 'Um favorito', value: fav ? fav.title : '—', sub: fav ? fav.creator : 'Dê 5 estrelas a algo', c: '#FFFFFF', small: true }
+    ];
+    var recapTiles = recapDefs.map(function (r, i) {
+      return { label: r.label, value: r.value, sub: r.sub, style: tileBase + 'animation-delay:' + (700 + i * 140) + 'ms;box-shadow:inset 0 0 60px ' + esHexA(r.c, .08) + ';', valueStyle: tileVal(r.c, r.small) };
+    });
+    var recapLetters = 'Seu acervo em números'.split('').map(function (ch, i) {
+      return { ch: ch === ' ' ? ' ' : ch, style: 'animation-delay:' + (150 + i * 35) + 'ms' };
+    });
+
+    /* easter egg */
+    var eggItem = q ? st.items.filter(function (x) { return x.rating === 5 && x.title.toLowerCase() === q; })[0] : null;
+
+    var baseInput = 'height:46px;box-sizing:border-box;font:inherit;font-size:14px;';
+
+    return {
+      T: T,
+      words: words,
+      hue: hue,
+      hueGlow: esHexA(hue, .55),
+      curCls: 'es-cur-' + st.section,
+      rootStyle: 'position:relative;overflow:hidden;min-height:1860px;background:' + T.bg + ';color:' + T.text + ';font-family:Inter,system-ui,sans-serif;display:flex;flex-wrap:wrap;align-items:stretch;transition:background-color .8s ease,color .8s ease;',
+      grainCls: isTelas ? 'es-jitter' : '',
+      grainStyle: 'position:absolute;left:-2%;top:-2%;opacity:' + T.grain + ';mix-blend-mode:' + (isMangas ? 'multiply' : 'overlay') + ';',
+      isLivros: isLivros, isMangas: isMangas, isTelas: isTelas,
+      curtainShow: isTelas && curtainOn,
+      particles: particles,
+      scratches: scratches,
+      nav: nav,
+      bars: bars,
+      avg: avg,
+      year: now.getFullYear(),
+      enterCls: 'es-enter-' + (st.enter % 2),
+      eyebrow: eyebrow,
+      heading: heading,
+      letters: letters,
+      hwrapCls: isMangas ? 'es-bubble' : '',
+      pct: pct,
+      ringOffset: (213.6 * (1 - pct / 100)).toFixed(1),
+      stats: [
+        { label: words.fDone.toLowerCase(), value: doneHere },
+        { label: words.doing.toLowerCase(), value: doingHere },
+        { label: words.want.toLowerCase(), value: wantHere }
+      ],
+      filters: filters,
+      subs: subs,
+      waveCls: 'es-wave-' + wv,
+      query: st.query,
+      searchStyle: baseInput + 'width:280px;padding:0 16px 0 44px;' + T.input,
+      ctaStyle: 'height:46px;padding:0 22px;font:inherit;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;' + T.cta,
+      plusStyle: 'transition:transform .4s cubic-bezier(.3,1.6,.5,1);' + (st.adding ? 'transform:rotate(45deg);' : ''),
+      addLabel: st.adding ? 'Fechar' : 'Adicionar',
+      adding: st.adding,
+      draft: st.draft,
+      formStyle: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;align-items:end;padding:26px;' + T.form,
+      fieldStyle: baseInput + 'padding:0 12px;' + T.field,
+      saveStyle: 'flex:1;height:46px;font:inherit;font-weight:600;font-size:14px;' + T.save,
+      ghostStyle: 'height:46px;padding:0 16px;font:inherit;font-size:14px;' + T.ghost,
+      creatorLabel: page.read ? 'Autor' : 'Diretor / Criador',
+      progressHint: isLivros ? 'Página 50 de 300' : isMangas ? 'Cap. 42' : 'T1 · E3',
+      typeOptions: page.types.map(function (t) { return { value: t, label: ES_TYPES[t].one }; }),
+      multiType: page.types.length > 1,
+      empty: visible.length === 0,
+      emptyTitle: isLivros ? 'Nenhum livro aqui' : isMangas ? 'Nenhum quadro aqui' : 'Sessão vazia',
+      emptyStyle: 'display:flex;flex-direction:column;align-items:center;gap:10px;padding:88px 24px;text-align:center;' + T.empty,
+      bookObjs: bookObjs,
+      mediaOpen: !!mediaItem,
+      tvOpen: !!tvItem,
+      mgOpen: !!mgItem,
+      mg: mg,
+      closeMg: function () {
+        self.setState({ mgClosing: true });
+        self.later('mg', 400, { mg: null, mgClosing: false });
+      },
+      tv: tv,
+      closeTv: function () {
+        self.setState({ tvClosing: true, tvTrailer: false });
+        self.later('tv', 400, { tv: null, tvClosing: false });
+      },
+      trailerBtnStyle: "height:36px;padding:0 12px;border:1px solid rgba(245,210,122,.3);border-radius:8px;background:transparent;color:#F5D27A;display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;box-sizing:border-box;",
+      mx: mx,
+      mediaLinkCover: st.mediaLinkCover,
+      mediaLinkTrailer: st.mediaLinkTrailer,
+      hasMediaMsg: !!st.mediaMsg,
+      mediaMsg: st.mediaMsg,
+      mediaMsgStyle: 'padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.45;' + (st.mediaOk ? 'background:rgba(94,230,200,.12);color:#8CF0DA;border:1px solid rgba(94,230,200,.3);' : 'background:rgba(255,110,110,.12);color:#FFB4AE;border:1px solid rgba(255,110,110,.3);'),
+      closeMedia: function () { self.setState({ media: null, mediaMsg: '' }); },
+      setMediaLinkCover: function (e) { self.setState({ mediaLinkCover: e.target.value }); },
+      setMediaLinkTrailer: function (e) { self.setState({ mediaLinkTrailer: e.target.value }); },
+      coverFail: function () { self.setState({ mediaMsg: 'Esse link não carregou nesta página: o site pode bloquear o uso fora dele, ou o endereço não é de um arquivo. Tente outro link ou escolha um arquivo.', mediaOk: false }); },
+      coverOk: function () { if (self.state.mediaMsg === '') return; },
+      trailerFail: function () { self.setState({ mediaMsg: 'O trailer não carregou: confira se o link é de um arquivo de vídeo (.mp4, .webm) e se o site permite o uso fora dele.', mediaOk: false }); },
+      playMutedOk: function (e) { var v = e.target; v.muted = true; var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); },
+      setCoverLink: function (e) { self.setDraft('coverLink', e.target.value); },
+      setTrailerLink: function (e) { self.setDraft('trailerLink', e.target.value); },
+      playMuted: function (e) { var v = e.target; v.muted = true; var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); },
+      imgBtnStyle: isMangas ? 'width:36px;height:36px;padding:0;border:2.5px solid #111111;border-radius:4px;background:#FFFFFF;color:#111111;display:flex;align-items:center;justify-content:center;box-sizing:border-box;box-shadow:2px 2px 0 #111111;'
+        : isTelas ? 'width:36px;height:36px;padding:0;border:1px solid rgba(245,210,122,.4);border-radius:8px;background:rgba(245,210,122,.04);color:#F5D27A;display:flex;align-items:center;justify-content:center;box-sizing:border-box;'
+        : 'width:34px;height:34px;padding:0;border:1px solid rgba(212,180,106,.4);border-radius:999px;background:radial-gradient(circle at 35% 30%,rgba(212,180,106,.16),rgba(212,180,106,.02));color:#D4B46A;display:flex;align-items:center;justify-content:center;box-sizing:border-box;',
+      draftCoverLabel: st.draft.cover ? (st.draft.coverVideo ? 'Vídeo escolhido' : 'Imagem escolhida') : 'Escolher arquivo',
+      setDraftCover: function (e) { self.readImage(e, function (url, isVid) { var d = Object.assign({}, self.state.draft, { cover: url, coverVideo: !!isVid }); self.setState({ draft: d }); }); },
+      bookCount: bookObjs.length + (bookObjs.length === 1 ? ' livro' : ' livros'),
+      hasHero: !!hero,
+      hero: hero || {},
+      others: others,
+      hasOthers: others.length > 0,
+      expanded: !st.collapsed,
+      expandedAttr: st.collapsed ? 'false' : 'true',
+      toggleLabel: st.collapsed ? 'Expandir menu' : 'Recolher menu',
+      chevStyle: st.collapsed ? 'transform:rotate(180deg);' : '',
+      toggleSide: function () { self.setState({ collapsed: !self.state.collapsed }); },
+      asideStyle: 'position:relative;z-index:6;box-sizing:border-box;background:rgba(14,14,20,.82);backdrop-filter:blur(24px);border-right:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:26px;color:#EDEDF2;' + (st.collapsed ? 'flex:0 0 88px;padding:24px 16px;align-items:center;' : 'flex:1 1 252px;max-width:100%;padding:28px 18px;'),
+      topRowStyle: 'display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;' + (st.collapsed ? 'flex-direction:column;' : 'padding-left:8px;box-sizing:border-box;'),
+      recapBtnStyle: 'display:flex;align-items:center;justify-content:' + (st.collapsed ? 'center' : 'flex-start') + ';gap:12px;width:100%;min-height:52px;padding:0 ' + (st.collapsed ? '0' : '16px') + ';border-radius:14px;border:1px solid rgba(255,255,255,.14);background-image:linear-gradient(110deg,rgba(244,162,97,.28),rgba(255,126,182,.28),rgba(122,167,255,.28),rgba(244,162,97,.28));color:#FFFFFF;font:inherit;font-size:14px;font-weight:600;text-align:left;',
+      mangas: mangas,
+      ono: ES_ONO[st.onoIdx],
+      telas: telas,
+      sparks: ES_SPARKS,
+      corn: ES_CORN,
+      chanFx: st.chan,
+      hasOpen: !!ob,
+      ob: ob || { stars: [], statuses: [] },
+      recap: st.recap,
+      recapTiles: recapTiles,
+      recapLetters: recapLetters,
+      egg: !!eggItem,
+      eggTitle: eggItem ? eggItem.title : '',
+      confetti: ES_CONFETTI,
+      glow: function (e) {
+        var el = e.currentTarget, r = el.getBoundingClientRect();
+        el.style.setProperty('--cx', (e.clientX - r.left) + 'px');
+        el.style.setProperty('--cy', (e.clientY - r.top) + 'px');
+      },
+      stop: function (e) { e.stopPropagation(); },
+      closeBook: function () {
+        self.setState({ bookClosing: true });
+        self.later('book', 400, { open: null, bookClosing: false });
+      },
+      openRecap: function () { self.setState({ recap: true }); },
+      closeRecap: function () { self.setState({ recap: false }); },
+      onQuery: function (e) { self.setState({ query: e.target.value }); },
+      toggleAdd: function () {
+        var d = Object.assign({}, ES_EMPTY_DRAFT, { type: isTelas && st.sub !== 'all' ? st.sub : page.types[0] });
+        self.setState({ adding: !st.adding, draft: d });
+      },
+      setTitle: function (e) { self.setDraft('title', e.target.value); },
+      setCreator: function (e) { self.setDraft('creator', e.target.value); },
+      setYear: function (e) { self.setDraft('year', e.target.value); },
+      setType: function (e) { self.setDraft('type', e.target.value); },
+      setStatus: function (e) { self.setDraft('status', e.target.value); },
+      setProgress: function (e) { self.setDraft('progress', e.target.value); },
+      submit: function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        var d = self.state.draft;
+        if (!d.title.trim()) return;
+        var item = { id: self.state.nextId, type: d.type, title: d.title.trim(), creator: d.creator.trim(), year: d.year.trim(), status: d.status, rating: 0, progress: d.progress.trim(), cover: d.cover || '', coverVideo: !!d.coverVideo };
+        var cl = (d.coverLink || '').trim(), tl = (d.trailerLink || '').trim();
+        if (!item.cover && esIsHttp(cl) && !esIsYouTube(cl)) { item.cover = cl; item.coverVideo = esIsVideoUrl(cl); }
+        if (esIsHttp(tl) && !esIsYouTube(tl)) item.trailer = tl;
+        self.setState({ items: [item].concat(self.state.items), nextId: self.state.nextId + 1, adding: false, draft: ES_EMPTY_DRAFT, wave: self.state.wave + 1 });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
