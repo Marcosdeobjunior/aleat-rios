@@ -4,7 +4,7 @@ import {
   progress, addSaving, markBought, stats, filterSort, allTags, formatBRL, domainOf, parsePrice,
   serialize, deserialize, mergeState, encodeShare, decodeShare,
 } from './model.js';
-import { loadState, saveState, loadPrefs, savePrefs, download } from './storage.js';
+import { loadState, saveState, loadPrefs, savePrefs, download, initCloud } from './storage.js';
 import { confetti, countTo, coins } from './fx.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -243,6 +243,27 @@ for (const dlg of $$('dialog')) {
   });
 }
 
+/** Confirmação dentro da página (o confirm() do navegador não funciona em todo lugar). */
+function ask(title, text, buttons) {
+  const dlg = $('#dlg-ask');
+  $('#dlg-ask-title').textContent = title;
+  $('#ask-text').textContent = text;
+  $('#ask-buttons').innerHTML = buttons
+    .map((b, i) => `<button type="button" class="btn ${b.cls || 'btn-ghost'}" data-i="${i}">${esc(b.label)}</button>`).join('');
+  openDialog(dlg);
+  return new Promise((resolve) => {
+    const done = (v) => { dlg.removeEventListener('close', onClose); resolve(v); };
+    const onClose = () => done(null);
+    dlg.addEventListener('close', onClose);
+    $('#ask-buttons').onclick = (e) => {
+      const b = e.target.closest('[data-i]');
+      if (!b) return;
+      done(buttons[b.dataset.i].value);
+      closeDialog(dlg);
+    };
+  });
+}
+
 // --- Desejo ---
 const formItem = $('#form-item');
 let editingId = null;
@@ -352,10 +373,16 @@ formList.addEventListener('submit', (e) => {
   commit();
 });
 
-$('#btn-del-list').addEventListener('click', () => {
+$('#btn-del-list').addEventListener('click', async () => {
   const l = state.lists.find((x) => x.id === editingList);
   const its = state.items.filter((i) => i.listId === l.id);
-  if (its.length && !confirm(`Excluir “${l.name}” e seus ${its.length} desejos?`)) return;
+  if (its.length) {
+    const ok = await ask('Excluir lista?', `“${l.name}” tem ${its.length} ${its.length === 1 ? 'desejo' : 'desejos'}, que também serão excluídos.`, [
+      { label: 'Cancelar', value: false },
+      { label: 'Excluir', value: true, cls: 'btn-danger' },
+    ]);
+    if (!ok) return;
+  }
   const snapshot = structuredClone(state);
   state.lists = state.lists.filter((x) => x.id !== l.id);
   state.items = state.items.filter((i) => i.listId !== l.id);
@@ -539,27 +566,72 @@ $('#btn-theme').addEventListener('click', () => {
 });
 
 // Backup
-$('#btn-export').addEventListener('click', () => {
-  const d = new Date().toISOString().slice(0, 10);
-  download(`desejario-${d}.json`, serialize(state));
-  toast('Backup baixado 💾');
+$('#btn-export').addEventListener('click', async () => {
+  const d = new Date();
+  const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  try {
+    await download(`desejario-${stamp}.json`, serialize(state));
+    toast('Backup baixado 💾');
+  } catch (err) {
+    if (err?.code === 'declined') return;
+    toast('Não foi possível baixar aqui. Use Compartilhar para copiar a lista.');
+  }
 });
-$('#btn-import').addEventListener('click', () => $('#file-import').click());
+
+const formImport = $('#form-import');
+$('#btn-import').addEventListener('click', () => {
+  formImport.reset();
+  $('[data-err="text"]').textContent = '';
+  openDialog($('#dlg-import'));
+});
+$('#btn-pick-file').addEventListener('click', () => $('#file-import').click());
 $('#file-import').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
-  if (!file) return;
-  try {
-    const incoming = deserialize(await file.text());
-    const replace = confirm(`Arquivo com ${incoming.lists.length} lista(s) e ${incoming.items.length} desejo(s).\n\nOK = substituir tudo\nCancelar = juntar às listas atuais`);
-    const snapshot = structuredClone(state);
-    state = replace ? incoming : mergeState(state, incoming);
-    commit();
-    toast('Importado com sucesso', { action: 'Desfazer', onAction: () => { state = snapshot; commit(); } });
-  } catch (err) {
-    toast(`Não deu para importar: ${err.message}`);
-  }
+  if (file) importText(await file.text());
 });
+formImport.addEventListener('submit', (e) => {
+  e.preventDefault();
+  importText(formImport.text.value);
+});
+
+async function importText(text) {
+  const t = text.trim();
+  const errEl = $('[data-err="text"]');
+  errEl.textContent = '';
+  // Link ou código de lista compartilhada: abre a lista em modo de visualização.
+  const code = t.match(/#share=([\w-]+)/)?.[1] || (/^[\w-]{16,}$/.test(t) ? t : null);
+  if (code) {
+    try {
+      shared = decodeShare(code);
+      closeDialog($('#dlg-import'));
+      seen.clear();
+      render();
+      scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      errEl.textContent = 'Esse link ou código não é de uma lista válida.';
+    }
+    return;
+  }
+  let incoming;
+  try {
+    incoming = deserialize(t);
+  } catch (err) {
+    errEl.textContent = err instanceof SyntaxError ? 'Isso não parece um backup nem um link de lista.' : err.message;
+    return;
+  }
+  closeDialog($('#dlg-import'));
+  const mode = await ask('Importar backup', `O arquivo tem ${incoming.lists.length} ${incoming.lists.length === 1 ? 'lista' : 'listas'} e ${incoming.items.length} ${incoming.items.length === 1 ? 'desejo' : 'desejos'}.`, [
+    { label: 'Cancelar', value: null },
+    { label: 'Juntar às minhas', value: 'merge' },
+    { label: 'Substituir tudo', value: 'replace', cls: 'btn-primary' },
+  ]);
+  if (!mode) return;
+  const snapshot = structuredClone(state);
+  state = mode === 'replace' ? incoming : mergeState(state, incoming);
+  commit();
+  toast('Importado com sucesso', { action: 'Desfazer', onAction: () => { state = snapshot; commit(); } });
+}
 
 // Compartilhar
 $('#btn-share').addEventListener('click', () => {
@@ -584,12 +656,22 @@ $('#btn-save-shared').addEventListener('click', () => {
   const { list, items } = shared;
   state = mergeState(state, { lists: [list], items });
   shared = null;
-  history.replaceState(null, '', location.pathname);
+  if (location.hash) history.replaceState(null, '', location.pathname);
   commit();
   confetti(innerWidth / 2, innerHeight / 3, 90);
   toast(`“${list.name}” salva nas suas listas`);
 });
-addEventListener('hashchange', () => location.reload());
+function leaveShared(e) {
+  e.preventDefault();
+  if (!shared) return;
+  shared = null;
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  seen.clear();
+  render();
+}
+$('#btn-leave-shared').addEventListener('click', leaveShared);
+$('.brand').addEventListener('click', leaveShared);
+addEventListener('hashchange', () => { if (/^#share=/.test(location.hash)) location.reload(); });
 
 // Atalhos
 document.addEventListener('keydown', (e) => {
@@ -607,4 +689,11 @@ addEventListener('storage', (e) => {
 
 applyTheme();
 render();
+// Como artefato do Claude: carrega e passa a salvar os dados na conta da pessoa.
+initCloud((remote) => {
+  if (serialize(remote) === serialize(state)) return;
+  state = remote;
+  saveState(state);
+  if (!readonly()) render();
+});
 document.fonts?.ready.then(moveSegPill);
