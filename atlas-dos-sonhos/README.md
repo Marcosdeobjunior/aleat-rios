@@ -1,11 +1,12 @@
 # atlas-dos-sonhos
 
-Planejador de sonhos e metas de vida (casa própria, viagem, carreira, reserva financeira…) desenhado como um atlas 3D de partículas.
+**Corredor dos sonhos**: planejador de sonhos e metas de vida (casa própria, viagem, carreira, reserva financeira…) desenhado como um jardim 3D cottagecore ao ar livre.
 
-- **Atlas**: cada sonho é uma constelação no céu; quanto maior o progresso, mais partículas se juntam na forma.
-- **Página de cada sonho** (`#sonho-<id>`): escultura de ~56 mil partículas (24 mil no celular) com forma própria (casa, globo, escada, coração, vórtice…), cores da área da vida, rotação, zoom, repulsão pelo cursor e ondas de luz ao tocar.
-- **Plano**: valor-meta, quanto já foi guardado, prazo, quanto guardar por mês, marcos para ticar, "por que importa".
-- Busca, filtros por status e área, editar, excluir com desfazer. Sonhos de exemplo aparecem até você criar o primeiro.
+- **Corredor**: canal de água no centro (reflexo e ondas), caminhos de pedra dos dois lados, grama ao vento, flores, sebes, árvores, varal de luzinhas e céu de fim de tarde.
+- **Portal**: no fim do corredor, uma grande porta de madeira rosa aberta para um portal rosa que solta pétalas e brilhos.
+- **Uma porta por sonho**: portas pintadas na cor da área da vida, em arcos de pedra cobertos de rosas (quanto maior o progresso, mais rosas florescem), com placa de madeira, lanterna e janelinha que acende.
+- **Página de cada sonho** (`#sonho-<id>`): a câmera caminha até a porta, ela se abre e mostra as partículas formando o sonho (casa, globo, escada, coração…), junto do plano: valor-meta, quanto já foi guardado, prazo, quanto guardar por mês, marcos e "por que importa".
+- Navegação por rolagem, arraste ou ↑/↓; lista com busca e filtros; editar, excluir com desfazer. Sonhos de exemplo aparecem até você criar o primeiro.
 
 ## Como rodar
 
@@ -20,5 +21,8 @@ Publicado como artefato do Claude, os dados ficam na conta do usuário (capacida
 ## Tecnologias
 
 - HTML, CSS e JavaScript sem build
-- [three.js 0.160](https://threejs.org) via CDN (import map): `ShaderMaterial` com ruído simplex 3D no vertex shader (fluxo, morph entre formas, repulsão, ondas), `UnrealBloomPass` para o brilho, fundo de nebulosa em fbm
-- Fontes Instrument Serif e Manrope (Google Fonts)
+- [three.js 0.160](https://threejs.org) via CDN (import map): `Water2`, `RoundedBoxGeometry`, `ExtrudeGeometry` (arcos), `TubeGeometry` (fios das luzes), `InstancedMesh` (grama, flores, pedras, folhagem), sombras suaves, ambiente PMREM do céu
+- Shaders GLSL próprios: céu com nuvens fbm, portal em redemoinho, pétalas e vaga-lumes, partículas dos sonhos, vento na grama (`onBeforeCompile`)
+- Pós-processamento: `UnrealBloomPass` e correção de cor quente com vinheta e grão
+- Texturas procedurais em canvas (pedra, madeira, grama, folhas)
+- Fontes Fraunces e Karla (Google Fonts)
