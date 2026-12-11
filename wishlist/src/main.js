@@ -4,7 +4,7 @@ import {
   progress, addSaving, markBought, stats, filterSort, allTags, formatBRL, domainOf, parsePrice,
   serialize, deserialize, mergeState, encodeShare, decodeShare,
 } from './model.js';
-import { loadState, saveState, loadPrefs, savePrefs, download, initCloud } from './storage.js';
+import { loadState, saveState, loadPrefs, savePrefs, download, initCloud, claudeUse } from './storage.js';
 import { confetti, countTo, coins } from './fx.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -280,9 +280,73 @@ function updatePreview() {
   $('#preview').innerHTML = cardHTML({ ...item, id: '__preview', name: item.name || 'Seu desejo aparece aqui' }, { accent: list.color });
   const bar = $('#preview .bar span');
   if (bar) bar.style.setProperty('--p', bar.dataset.p);
+  const hint = $('#img-hint');
+  hint.hidden = true;
   const img = $('#preview img');
-  if (img) img.addEventListener('error', () => { img.outerHTML = placeholder(item); }, { once: true });
+  if (img) img.addEventListener('error', () => { img.outerHTML = placeholder(item); hint.hidden = false; }, { once: true });
 }
+
+// --- Foto do desejo: arquivo, Ctrl+V ou arrastar ---
+async function shrinkImage(file, max) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k);
+  c.height = Math.round(bmp.height * k);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
+  return c;
+}
+
+async function usePhoto(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const status = $('#photo-status');
+  status.textContent = 'Preparando foto…';
+  try {
+    const assets = await claudeUse('assets');
+    let value;
+    if (assets) {
+      // Artefato: a foto fica guardada junto com a página.
+      const canvas = await shrinkImage(file, 1000);
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
+      status.textContent = 'Enviando…';
+      const res = await assets.upload(blob, { type: 'image/jpeg' });
+      value = `/_blob/${res.id}`;
+    } else {
+      // Fora do Claude: guarda uma versão pequena dentro dos próprios dados.
+      value = (await shrinkImage(file, 520)).toDataURL('image/jpeg', 0.82);
+    }
+    formItem.image.value = value;
+    status.textContent = 'Foto adicionada ✓';
+    updatePreview();
+  } catch (err) {
+    console.warn(err);
+    status.textContent = `Não deu para usar essa foto${err?.message ? ` (${err.message})` : ''}.`;
+  }
+}
+
+$('#btn-photo').addEventListener('click', () => $('#file-photo').click());
+$('#file-photo').addEventListener('change', (e) => {
+  usePhoto(e.target.files[0]);
+  e.target.value = '';
+});
+formItem.addEventListener('paste', (e) => {
+  const file = [...(e.clipboardData?.items || [])].find((i) => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
+  if (!file) return;
+  e.preventDefault();
+  usePhoto(file);
+});
+const previewBox = $('.preview');
+previewBox.addEventListener('dragover', (e) => { e.preventDefault(); previewBox.classList.add('dragging'); });
+previewBox.addEventListener('dragleave', () => previewBox.classList.remove('dragging'));
+previewBox.addEventListener('drop', (e) => {
+  e.preventDefault();
+  previewBox.classList.remove('dragging');
+  usePhoto(e.dataTransfer.files[0]);
+});
 
 function openItem(id = null) {
   editingId = id;
@@ -291,6 +355,7 @@ function openItem(id = null) {
   $$('.field', formItem).forEach((f) => f.classList.remove('invalid'));
   $$('.err', formItem).forEach((e) => (e.textContent = ''));
   $('#dlg-item-title').textContent = it ? 'Editar desejo' : 'Novo desejo';
+  $('#photo-status').textContent = 'ou cole uma imagem aqui com Ctrl+V';
   $('#btn-save-item').textContent = it ? 'Salvar alterações' : 'Adicionar desejo';
   formItem.listId.innerHTML = state.lists.map((l) => `<option value="${esc(l.id)}">${esc(l.emoji)} ${esc(l.name)}</option>`).join('');
   formItem.listId.value = it?.listId || activeList().id;

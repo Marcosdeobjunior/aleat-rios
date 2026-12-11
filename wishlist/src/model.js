@@ -75,7 +75,16 @@ export function normalizeUrl(url) {
   if (!t) return '';
   if (/^https?:\/\//i.test(t)) return t;
   if (/^[a-z]+:/i.test(t)) return ''; // bloqueia javascript:, data: etc.
-  return domainOf(t) ? `https://${t}` : '';
+  // Sem esquema: precisa começar por um domínio de verdade (loja.com/...).
+  return /^[\w-]+(\.[\w-]+)+/.test(t) && domainOf(t) ? `https://${t}` : '';
+}
+
+/** Imagem: aceita http(s), imagens embutidas (data:image) e fotos enviadas ao artefato (/_blob/<id>). */
+export function normalizeImage(url) {
+  const t = (url || '').trim();
+  if (/^data:image\/(png|jpe?g|gif|webp|avif);base64,[\w+/=]+$/i.test(t)) return t;
+  if (/^\/_blob\/[\w-]+$/.test(t)) return t;
+  return normalizeUrl(t);
 }
 
 export function parseTags(input) {
@@ -103,7 +112,7 @@ export function validateItem(data) {
   if (!String(data.name || '').trim()) errors.name = 'Dê um nome para o desejo.';
   if (data.price !== '' && data.price != null && parsePrice(data.price) == null) errors.price = 'Preço inválido.';
   if (data.url && !normalizeUrl(data.url)) errors.url = 'Link inválido.';
-  if (data.image && !normalizeUrl(data.image)) errors.image = 'Link da imagem inválido.';
+  if (data.image && !normalizeImage(data.image)) errors.image = 'Link da imagem inválido.';
   return errors;
 }
 
@@ -114,7 +123,7 @@ export function createItem(data = {}) {
     listId: data.listId || null,
     name: String(data.name || '').trim().slice(0, 80),
     url: normalizeUrl(data.url),
-    image: normalizeUrl(data.image),
+    image: normalizeImage(data.image),
     price,
     saved: parsePrice(data.saved) ?? 0,
     priority: clamp(Number(data.priority) || 2, 1, 3),
@@ -256,7 +265,8 @@ function fromB64Url(b64) {
 export function encodeShare(list, items) {
   const compact = {
     n: list.name, e: list.emoji, c: list.color,
-    i: items.map((i) => [i.name, i.price, i.priority, i.url, i.image, i.note, i.tags.join(','), i.status === 'bought' ? 1 : 0]),
+    // Fotos embutidas (data:) deixariam o link enorme; ficam de fora.
+    i: items.map((i) => [i.name, i.price, i.priority, i.url, i.image.startsWith('data:') ? '' : i.image, i.note, i.tags.join(','), i.status === 'bought' ? 1 : 0]),
   };
   return toB64Url(JSON.stringify(compact));
 }

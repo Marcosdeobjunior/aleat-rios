@@ -46,7 +46,7 @@ export function savePrefs(prefs) {
 // Quando a página roda como artefato do Claude, os dados também ficam na conta da pessoa (db privado).
 const cloud = { db: null, path: null, timer: 0, ready: false };
 
-function claudeUse(name) {
+export function claudeUse(name) {
   return typeof window.claude?.use === 'function' ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
 }
 

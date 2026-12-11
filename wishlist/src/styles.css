@@ -124,7 +124,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .wrap { max-width: 1240px; margin: 0 auto; padding: 22px clamp(16px, 4vw, 40px) 140px; }
 
 .lists-bar { display: flex; gap: 8px; align-items: center; }
-.lists-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px; flex: 0 1 auto; }
+.lists-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 8px 6px 20px; margin: -4px -4px -16px; flex: 0 1 auto; }
 .lists-scroll::-webkit-scrollbar { display: none; }
 .chip {
   display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
@@ -379,6 +379,10 @@ kbd { font: 600 11px var(--font-body); padding: 2px 7px; border-radius: 6px; bor
 .field.invalid input { border-color: var(--danger); animation: shake .4s; }
 .err { font-style: normal; font-size: 12px; color: var(--danger); min-height: 0; }
 .err:empty { display: none; }
+.img-hint { font-style: normal; font-size: 12px; color: var(--a3); }
+.img-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: -4px; }
+.muted.small { font-size: 12.5px; }
+.preview.dragging .card { outline: 2px dashed var(--a2); outline-offset: 4px; }
 @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 
 .prio-pick { display: flex; flex-wrap: wrap; gap: 6px; }

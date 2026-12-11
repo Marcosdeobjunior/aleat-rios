@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parsePrice, formatBRL, domainOf, normalizeUrl, parseTags, createItem, validateItem, progress,
+  parsePrice, formatBRL, domainOf, normalizeUrl, parseTags, createItem, normalizeImage, validateItem, progress,
   addSaving, markBought, stats, filterSort, allTags, createState, serialize, deserialize,
   mergeState, encodeShare, decodeShare, createList, updateItem,
 } from '../src/model.js';
@@ -138,4 +138,14 @@ test('link de compartilhamento ida e volta, com acentos e emoji', () => {
   assert.equal(out.items[0].price, 39.9);
   assert.equal(out.items[0].status, 'bought');
   assert.deepEqual(out.items[0].tags, ['casa']);
+});
+
+test('imagens: links, fotos enviadas e embutidas', () => {
+  assert.equal(normalizeImage('/_blob/abc123_DEF'), '/_blob/abc123_DEF');
+  assert.equal(normalizeImage('data:image/jpeg;base64,AAAA'), 'data:image/jpeg;base64,AAAA');
+  assert.equal(normalizeImage('data:text/html;base64,AAAA'), '');
+  assert.equal(normalizeImage('/_blob/../x'), '');
+  const list = createList({ name: 'L' });
+  const out = decodeShare(encodeShare(list, [createItem({ name: 'a', image: 'data:image/png;base64,AAAA' })]));
+  assert.equal(out.items[0].image, '');
 });

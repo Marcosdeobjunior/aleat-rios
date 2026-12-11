@@ -125,7 +125,12 @@
             </div>
           </fieldset>
           <label class="field"><span>Link da loja</span><input name="url" inputmode="url" placeholder="https://…"><em class="err" data-err="url"></em></label>
-          <label class="field"><span>Link da imagem</span><input name="image" inputmode="url" placeholder="https://…/foto.jpg"><em class="err" data-err="image"></em></label>
+          <label class="field"><span>Imagem <small>(link ou foto)</small></span><input name="image" inputmode="url" placeholder="https://…/foto.jpg"><em class="err" data-err="image"></em><em class="img-hint" id="img-hint" hidden>Essa imagem não carregou. Aqui no Claude, imagens de outros sites são bloqueadas: copie a foto (botão direito → “Copiar imagem”) e cole com Ctrl+V, ou envie o arquivo.</em></label>
+          <div class="img-upload">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-photo">📷 Enviar foto</button>
+            <span class="muted small" id="photo-status">ou cole uma imagem aqui com Ctrl+V</span>
+            <input type="file" id="file-photo" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+          </div>
           <label class="field"><span>Tags <small>(separe por vírgula)</small></span><input name="tags" placeholder="tech, casa"></label>
           <label class="field"><span>Notas</span><textarea name="note" rows="2" maxlength="280" placeholder="Cor, tamanho, quando comprar…"></textarea></label>
           <label class="field" id="field-list"><span>Lista</span><select name="listId"></select></label>

@@ -5,7 +5,7 @@ Wishlist que roda no navegador, com cofrinho por desejo, várias listas e compar
 ## O que faz
 
 - **Várias listas** com nome, emoji e cor. A cor da lista ativa tinge o fundo animado e os cards. Para editar uma lista, dê dois cliques na aba ou use o lápis ao lado do título.
-- **Desejos** com nome, preço, prioridade (1 a 3 corações), link da loja, link de imagem, tags e notas. O formulário mostra uma prévia ao vivo do card. Sem imagem, o card ganha um degradê gerado a partir do nome.
+- **Desejos** com nome, preço, prioridade (1 a 3 corações), link da loja, imagem (link, arquivo enviado ou colada com Ctrl+V), tags e notas. O formulário mostra uma prévia ao vivo do card. Sem imagem, o card ganha um degradê gerado a partir do nome.
 - **Cofrinho:** guarde ou retire dinheiro de cada desejo, com atalhos (+10, +50, +100, "tudo que falta"). Cada card mostra a barra de progresso e quanto falta. Quando o valor fica completo, rola confete.
 - **Conquistados:** marque um desejo como comprado (com confete e carimbo). Dá para desfazer.
 - **Painel da lista:** anel de progresso e totais (para conquistar, já guardado, falta, conquistados), com números animados.
