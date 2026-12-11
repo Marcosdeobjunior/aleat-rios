@@ -1,0 +1,12 @@
+/* Desejário no Acervo: vidro sobre papel, aurora em azul, vermelhão e latão */
+html.in-acervo { --font-display: var(--f-display); --font-body: var(--f-text); --radius: var(--r-lg); --radius-sm: 12px; --a1: var(--verm); --a2: var(--azul); --a3: var(--latao); --danger: var(--verm); }
+html.in-acervo[data-theme='dark'], html.in-acervo[data-theme='light'] {
+  --bg: var(--paper); --bg-2: var(--paper-2); --surface: color-mix(in srgb, var(--card) 70%, transparent); --surface-2: color-mix(in srgb, var(--card) 92%, transparent);
+  --surface-solid: var(--card); --border: var(--line); --text: var(--ink); --muted: var(--mute);
+}
+html.in-acervo[data-theme='light'] { --aurora-opacity: .22; }
+html.in-acervo[data-theme='dark'] { --aurora-opacity: .32; }
+html.in-acervo #btn-theme { display: none; }
+html.in-acervo .grain { opacity: .09; mix-blend-mode: multiply; }
+html.in-acervo[data-theme='dark'] .grain { mix-blend-mode: overlay; }
+html.in-acervo h1, html.in-acervo h2, html.in-acervo h3 { font-variation-settings: 'SOFT' 100, 'WONK' 1; letter-spacing: -.02em; }

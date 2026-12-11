@@ -1,0 +1,12 @@
+/* Estúdio de Interiores no Acervo: prancheta de arquiteto em papel; sempre claro (a planta é desenhada em tons de papel) */
+html.in-acervo, html.in-acervo[data-theme] { color-scheme: light; }
+html.in-acervo { --bg: var(--paper-2); --panel: var(--card); --muted: var(--mute); --accent: var(--azul); --accent-soft: var(--azul-soft); --green: var(--ok); --red: var(--verm); --radius: 12px; font-family: var(--f-text); font-size: 13.5px; }
+html.in-acervo button { background: var(--card); border-radius: 999px; transition: background .2s var(--ease), border-color .2s, transform .2s var(--ease-spring); }
+html.in-acervo button:active { transform: scale(.96); }
+html.in-acervo kbd { background: var(--card); }
+html.in-acervo h1 { font-family: var(--f-display); font-variation-settings: 'SOFT' 100; letter-spacing: -.02em; }
+html.in-acervo h2, html.in-acervo h3 { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+html.in-acervo input, html.in-acervo select, html.in-acervo textarea { border-radius: 10px; }
+html.in-acervo button.primary { background: var(--azul); border-color: var(--azul); color: var(--azul-ink); }
+html.in-acervo button.primary:hover { background: color-mix(in srgb, var(--azul) 85%, var(--ink)); border-color: transparent; }
+html.in-acervo .top { background: color-mix(in srgb, var(--card) 85%, transparent); backdrop-filter: blur(12px); }

@@ -1,0 +1,13 @@
+/* Enshrouded no Acervo: oficina noturna; tinta da noite do Acervo, chama em latão, névoa em azul */
+html.in-acervo, html.in-acervo[data-theme] { color-scheme: dark; }
+html.in-acervo {
+  --bg: #121110; --panel: #1a1917; --panel2: #24221f; --line: rgba(238,231,215,.12); --ink: #eee7d7; --mute: #a19987;
+  --flame: #d8b15c; --flame-ink: #1b1508; --shroud: #8a96ff; --ok: #6fd49c; --bad: #ff6b4f;
+}
+html.in-acervo body { font-family: var(--f-text); }
+html.in-acervo .top { background: #0f0e0d; }
+html.in-acervo button { border-radius: 999px; transition: background .2s var(--ease), border-color .2s, transform .2s var(--ease-spring); }
+html.in-acervo button:active { transform: scale(.96); }
+html.in-acervo .brand h1, html.in-acervo .card h2, html.in-acervo .floor b, html.in-acervo .floorbadge b, html.in-acervo .result h3 { letter-spacing: -.01em; font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+html.in-acervo input, html.in-acervo select { border-radius: 10px; }
+html.in-acervo .top button { white-space: nowrap; font-size: 13px; padding-inline: 12px; }

@@ -1,0 +1,75 @@
+/* Acervo · sistema de design compartilhado
+   Ideia: um arquivo de gráfica antiga (papel, tinta azul-ultramar, carimbo vermelhão, latão)
+   montado com precisão moderna (grade exata, vidro fosco, movimento suave).
+   Usado pelo hub, pela Estante e pelos adaptadores de cada app. */
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f2ede2, #121110);
+  --paper-2: light-dark(#e8e1d1, #1a1917);
+  --paper-3: light-dark(#ddd4c0, #24221f);
+  --card: light-dark(#fbf8f1, #1c1b18);
+  --ink: light-dark(#1b1916, #eee7d7);
+  --ink-2: light-dark(#3b3730, #cfc7b6);
+  --mute: light-dark(#6c6558, #a19987);
+  --line: light-dark(rgba(27, 25, 22, .14), rgba(238, 231, 215, .12));
+  --line-2: light-dark(rgba(27, 25, 22, .28), rgba(238, 231, 215, .24));
+  --azul: light-dark(#2335c4, #8a96ff);
+  --azul-ink: light-dark(#ffffff, #0e1030);
+  --azul-soft: light-dark(#dfe2f8, #1d2142);
+  --verm: light-dark(#df4127, #ff6b4f);
+  --verm-soft: light-dark(#f8ddd5, #3a1a13);
+  --latao: light-dark(#a87b22, #d8b15c);
+  --latao-soft: light-dark(#efe2c2, #2f2715);
+  --ok: light-dark(#2f7d55, #6fd49c);
+  --glass: light-dark(rgba(251, 248, 241, .72), rgba(22, 21, 19, .72));
+
+  --f-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --f-text: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --r-sm: 8px;
+  --r: 14px;
+  --r-lg: 22px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.5, .64, 1);
+  --press: 0 1px 0 var(--line-2);
+  --lift: 0 1px 0 var(--line-2), 0 18px 40px -24px light-dark(rgba(40, 30, 10, .45), rgba(0, 0, 0, .8));
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+
+/* Componentes compartilhados (prefixo ac- para não colidir com os apps) */
+.ac-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid var(--line-2); background: var(--card); color: var(--ink);
+  font: 600 15px/1 var(--f-text); cursor: pointer; white-space: nowrap;
+  transition: background-color .25s var(--ease), border-color .25s var(--ease), transform .25s var(--ease-spring), color .25s;
+}
+.ac-btn:hover { border-color: var(--ink); }
+.ac-btn:active { transform: scale(.96); }
+.ac-btn.main { background: var(--azul); color: var(--azul-ink); border-color: transparent; }
+.ac-btn.main:hover { background: color-mix(in srgb, var(--azul) 88%, var(--ink)); }
+.ac-btn.ghost { background: transparent; }
+.ac-btn.icon { width: 44px; padding: 0; }
+.ac-input {
+  min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2);
+  background: var(--card); color: var(--ink); font: 16px var(--f-text); width: 100%;
+  transition: border-color .2s, box-shadow .2s;
+}
+.ac-input:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 25%, transparent); }
+.ac-stamp {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 4px;
+  border: 1.5px solid currentColor; border-radius: 6px; color: var(--verm);
+  font: 600 12px/1.2 var(--f-text); transform: rotate(-2deg);
+}
+.ac-grain::after {
+  content: ""; position: fixed; inset: -50%; pointer-events: none; z-index: 999;
+  background-image: var(--grain); opacity: .09;
+}
+:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,0 +1,10 @@
+/* Finanças da casa no Acervo: o jornal de economia impresso em papel, tinta e vermelhão */
+html.in-acervo { --bg: var(--paper); --grey: var(--mute); --edge: var(--line-2); --soft: var(--paper-2); --red: var(--verm); }
+html.in-acervo body { background: var(--paper); }
+html.in-acervo .top { border-top: 0; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+html.in-acervo h1, html.in-acervo h2 { font-family: var(--f-display); font-weight: 600; font-stretch: 100%; letter-spacing: -.02em; font-variation-settings: 'SOFT' 50, 'opsz' 96; }
+html.in-acervo .big, html.in-acervo .kv, html.in-acervo .gv b { font-family: var(--f-display); font-weight: 600; font-stretch: 100%; font-variation-settings: 'opsz' 144; }
+html.in-acervo .btn { border-radius: 999px; }
+html.in-acervo .btn:not(.ghost):not(.danger) { background: var(--ink); border-color: var(--ink); }
+html.in-acervo .ib, html.in-acervo input, html.in-acervo select, html.in-acervo .inv { border-radius: 10px; }
+html.in-acervo .tabs a.on { border-color: var(--verm); }

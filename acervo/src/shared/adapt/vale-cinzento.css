@@ -1,0 +1,13 @@
+/* Vale Cinzento no Acervo: o grimório já é de latão e couro; recebe a tinta da noite, o azul de ação e o vermelhão de dano */
+html.in-acervo:root, html.in-acervo:root[data-theme=light], html.in-acervo:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #121110; --pane: #1a1917; --pane2: #24221f; --ink: #eee7d7; --mut: #a19987; --line: #35322c;
+  --acc: #8a96ff; --gold: #d8b15c; --hp: #ff6b4f; --brass: #c49a4c; --soft: #1d2142;
+  --tacc: #8a96ff; --tgold: #d8b15c; --thp: #ff7a5f;
+}
+html.in-acervo .brand, html.in-acervo .cap h2, html.in-acervo .who b { font-variation-settings: 'SOFT' 100, 'WONK' 1; letter-spacing: -.01em; }
+html.in-acervo .out { font-variation-settings: 'opsz' 14; font-size: 16.5px; }
+html.in-acervo body:not(.xl) .pribtn { background: linear-gradient(#a3acff, #7480ea); color: #0e1030; box-shadow: inset 0 1px 0 #ffffff55, 0 0 0 1px #3a4290, 0 2px 0 #0009; border-radius: 999px; }
+html.in-acervo .av { box-shadow: 0 0 0 3px #0008, 0 0 18px #8a96ff22; }
+html.in-acervo ::selection { background: #8a96ff55; }
+html.in-acervo .out .lvl { background: linear-gradient(90deg, #8a96ff1f, transparent); color: #dfe2ff; }

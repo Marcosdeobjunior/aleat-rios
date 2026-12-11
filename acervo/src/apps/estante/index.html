@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estante</title>
+<meta name="claude:search" content="Estante pessoal de livros, mangás, filmes e séries: cada sala tem sua prateleira desenhada, com lombadas, volumes e uma tira de filme. Marque o que quer ver, está vendo ou terminou, dê estrelas, avance página, capítulo ou episódio e troque a capa por uma imagem. Visual de arquivo impresso em papel com azul, vermelhão e latão.">
+<script src="../../shared/ponte.js" data-app="estante"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..800,0..100,0..1;1,9..144,300..800,0..100,0..1&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap">
+<link rel="stylesheet" href="../../shared/acervo.css">
+<style>
+/* VOICE  cotidiano, afetuoso: um caderno de leituras bem cuidado
+   IDEA   a estante de verdade: lombadas na prateleira, volumes empilhados, uma tira de filme
+   PICTURE a prateleira de cada sala, desenhada com os itens reais, no topo
+   COLOUR papel do Acervo; livros em latão, mangás em vermelhão com retícula, telas em azul
+   TYPE   Fraunces nos títulos e lombadas, Instrument Sans no resto
+   LAYOUT salas em abas, prateleira em faixa larga, fichas em grade; no celular tudo em uma coluna */
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--f-text);overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px) 96px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px}
+h1{font:600 clamp(34px,5vw,52px)/1.02 var(--f-display);letter-spacing:-.025em;margin:0;font-variation-settings:'SOFT' 100,'WONK' 1}
+.sub{color:var(--mute);margin:6px 0 0}
+.rooms{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0 0;padding:5px;border:1px solid var(--line);border-radius:999px;background:var(--card);width:max-content;max-width:100%}
+.rooms button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:none;cursor:pointer;font-weight:600;display:flex;gap:8px;align-items:center;transition:background .3s var(--ease),color .3s}
+.rooms button i{font-style:normal;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rooms button.on{background:var(--rc);color:#fff}
+.rooms button.on i{color:rgba(255,255,255,.8)}
+body{--rc:var(--latao);--rs:var(--latao-soft)}
+body[data-room=mangas]{--rc:var(--verm);--rs:var(--verm-soft)}
+body[data-room=telas]{--rc:var(--azul);--rs:var(--azul-soft)}
+
+/* prateleira */
+.shelf{position:relative;margin:22px 0 0;border-radius:var(--r-lg);background:linear-gradient(to top,color-mix(in srgb,var(--rc) 55%,var(--ink)) 16px,rgba(255,255,255,.22) 16px 17px,transparent 17px) local,var(--rs);min-height:250px;padding:28px 24px 0;display:flex;align-items:flex-end;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.board{display:none}
+.shelf .empty-s{align-self:center;margin:auto;color:var(--mute);padding-bottom:30px}
+.spine{flex:none;position:relative;margin-bottom:16px;border:0;padding:12px 0;cursor:pointer;border-radius:3px 3px 1px 1px;color:#fff;display:flex;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font:600 15px/1 var(--f-display);letter-spacing:.01em;box-shadow:inset -3px 0 0 rgba(0,0,0,.18),inset 3px 0 0 rgba(255,255,255,.12);transition:transform .45s var(--ease-spring);animation:rise .7s var(--ease) both;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spine:hover,.spine:focus-visible{transform:rotate(180deg) translateY(12px)}
+.spine small{font:500 11px var(--f-text);opacity:.8;margin-top:10px}
+.spine::before,.spine::after{content:"";position:absolute;left:4px;right:4px;height:2px;background:rgba(255,255,255,.45)}
+.spine::before{top:6px}.spine::after{bottom:6px}
+.vol{flex:none;margin-bottom:16px;border:2.5px solid var(--ink);border-radius:3px;cursor:pointer;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:8px;color:var(--ink);background:var(--card);font:800 13px/1.05 var(--f-text);font-stretch:80%;text-transform:none;box-shadow:4px 4px 0 var(--ink);transition:transform .35s var(--ease-spring);animation:rise .7s var(--ease) both;text-align:left}
+.vol:hover,.vol:focus-visible{transform:translate(-2px,-8px) rotate(-2deg)}
+.vol::before{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--verm) 1.2px,transparent 1.4px);background-size:7px 7px;opacity:.35;pointer-events:none}
+.vol b{position:relative;background:var(--card);padding:2px 4px;border:1.5px solid var(--ink)}
+.strip{flex:none;margin-bottom:16px;background:#0d0d10;padding:16px 8px;border-radius:4px;display:flex;gap:8px;position:relative;animation:rise .7s var(--ease) both}
+.strip::before,.strip::after{content:"";position:absolute;left:0;right:0;height:8px;background:repeating-linear-gradient(90deg,transparent 0 6px,#f2ede2 6px 12px);opacity:.75}
+.strip::before{top:4px}.strip::after{bottom:4px}
+.frame{width:96px;height:132px;border:0;border-radius:3px;cursor:pointer;display:flex;align-items:flex-end;padding:8px;color:#fff;font:600 13px/1.1 var(--f-display);text-align:left;background-size:cover;background-position:center;transition:transform .35s var(--ease-spring),filter .3s}
+.frame:hover,.frame:focus-visible{transform:scale(1.06);filter:brightness(1.15)}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}}
+.spine{animation-name:riseR}
+@keyframes riseR{from{opacity:0;transform:rotate(180deg) translateY(-40px)}}
+
+/* barra de ferramentas */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0 16px}
+.search{position:relative;flex:1 1 240px;max-width:360px}
+.search svg{position:absolute;left:14px;top:50%;translate:0 -50%;width:18px;height:18px;color:var(--mute)}
+.search input{padding-left:42px;border-radius:999px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:none;cursor:pointer;font-weight:600;font-size:14px;transition:all .25s var(--ease)}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip i{font-style:normal;color:var(--mute);margin-left:4px}
+.chip.on i{color:inherit;opacity:.7}
+.tools .ac-btn.main{margin-left:auto;background:var(--rc)}
+
+/* fichas */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.card{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;padding:14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);box-shadow:var(--press);animation:rise .6s var(--ease) both;transition:transform .35s var(--ease),box-shadow .35s}
+.card:hover{transform:translateY(-3px);box-shadow:var(--lift)}
+.card.flash{animation:flash 1.2s var(--ease)}
+@keyframes flash{30%{box-shadow:0 0 0 4px var(--rc)}}
+.cover{width:92px;height:132px;border-radius:6px;overflow:hidden;position:relative;display:flex;align-items:flex-end;padding:8px;color:#fff;font:600 13px/1.1 var(--f-display);background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover span{position:relative;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.meta{display:flex;flex-direction:column;gap:6px}
+.meta h3{margin:0;font:600 19px/1.15 var(--f-display);letter-spacing:-.01em;font-variation-settings:'SOFT' 100}
+.meta p{margin:0;color:var(--mute);font-size:14px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status{border:1.5px solid currentColor;border-radius:6px;padding:2px 9px 3px;font:600 12.5px var(--f-text);background:none;cursor:pointer;transform:rotate(-2deg);transition:transform .3s var(--ease-spring);min-height:30px}
+.status:hover{transform:rotate(0) scale(1.05)}
+.status.want{color:var(--mute)}.status.doing{color:var(--azul)}.status.done{color:var(--verm)}
+.stars{display:flex}
+.stars button{border:0;background:none;padding:2px;cursor:pointer;color:var(--line-2);width:28px;height:30px;transition:transform .3s var(--ease-spring)}
+.stars button.on{color:var(--latao)}
+.stars button:hover{transform:scale(1.25)}
+.stars svg{width:20px;height:20px;display:block}
+.prog{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.prog button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line-2);background:none;cursor:pointer;line-height:1}
+.bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--rc);transition:width .5s var(--ease)}
+.more{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:none;cursor:pointer;color:var(--mute)}
+.more:hover{background:var(--paper-2);color:var(--ink)}
+.none{grid-column:1/-1;text-align:center;padding:48px 16px;border:1.5px dashed var(--line-2);border-radius:var(--r-lg);color:var(--mute)}
+
+/* diálogo */
+dialog{border:0;padding:0;border-radius:var(--r-lg);background:var(--card);color:var(--ink);width:min(520px,calc(100% - 24px));box-shadow:0 40px 80px -30px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(4px)}
+dialog[open]{animation:pop .45s var(--ease-spring)}
+@keyframes pop{from{opacity:0;transform:translateY(20px) scale(.96)}}
+form{padding:22px;display:grid;gap:12px}
+form h2{margin:0 0 4px;font:600 28px/1.1 var(--f-display);letter-spacing:-.02em}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.acts .del{margin-right:auto;color:var(--verm)}
+select.ac-input{appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.file{display:flex;gap:10px;align-items:center}
+.file .ac-btn{min-height:40px}
+.toast{position:fixed;left:50%;bottom:20px;translate:-50% 140%;background:var(--ink);color:var(--paper);padding:10px 12px 10px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;transition:translate .5s var(--ease-spring);z-index:9}
+.toast.on{translate:-50% 0}
+.toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:36px}
+.note{font-size:13px;color:var(--mute);margin:20px 0 0}
+@media(max-width:600px){.tools .ac-btn.main{margin-left:0}.search{max-width:none}.card{grid-template-columns:76px minmax(0,1fr)}.cover{width:76px;height:110px}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="ac-grain" data-room="livros">
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Estante</h1>
+      <p class="sub" id="sum">Livros, mangás, filmes e séries que passaram por aqui.</p>
+    </div>
+  </div>
+  <nav class="rooms" id="rooms" aria-label="Salas"></nav>
+  <div class="shelf" id="shelf" aria-label="Prateleira"></div>
+  <div class="tools">
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="ac-input" id="q" type="search" placeholder="Buscar título ou autor" autocomplete="off"></div>
+    <div class="chips" id="chips"></div>
+    <button class="ac-btn main" id="add" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="note" id="store">Exemplos para começar; o que você mudar fica salvo.</p>
+</div>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h2 id="dlgT">Novo item</h2>
+    <label>Título<input class="ac-input" id="fTitle" required autocomplete="off"></label>
+    <div class="two">
+      <label id="lCreator">Autor<input class="ac-input" id="fCreator" autocomplete="off"></label>
+      <label>Ano<input class="ac-input" id="fYear" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    </div>
+    <div class="two">
+      <label>Tipo<select class="ac-input" id="fType"><option value="livro">Livro</option><option value="manga">Mangá</option><option value="filme">Filme</option><option value="serie">Série</option></select></label>
+      <label>Situação<select class="ac-input" id="fStatus"></select></label>
+    </div>
+    <label>Capa<span class="file"><input type="file" id="fCover" accept="image/*" hidden><button type="button" class="ac-btn ghost" id="pick">Escolher imagem</button><button type="button" class="ac-btn ghost" id="noCover" hidden>Tirar capa</button></span></label>
+    <div class="acts"><button type="button" class="ac-btn ghost del" id="del" hidden>Remover</button><button type="button" class="ac-btn ghost" id="cancel">Cancelar</button><button class="ac-btn main" id="save">Salvar</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button type="button" id="undo">Desfazer</button></div>
+
+<script>
+{
+const TYPES={livro:{one:'Livro',who:'Autor'},manga:{one:'Mangá',who:'Autor'},filme:{one:'Filme',who:'Direção'},serie:{one:'Série',who:'Criação'}};
+const ROOMS={livros:{label:'Livros',types:['livro'],read:true},mangas:{label:'Mangás',types:['manga'],read:true},telas:{label:'Filmes e séries',types:['filme','serie'],read:false}};
+const WORDS={read:{want:'Quero ler',doing:'Lendo',done:'Lido'},watch:{want:'Quero assistir',doing:'Assistindo',done:'Assistido'}};
+const NEXT={want:'doing',doing:'done',done:'want'};
+const SEED=[
+ {id:'1',type:'livro',title:'Dom Casmurro',creator:'Machado de Assis',year:'1899',status:'done',rating:5,progress:''},
+ {id:'2',type:'livro',title:'O Nome do Vento',creator:'Patrick Rothfuss',year:'2007',status:'doing',rating:0,progress:'312/656'},
+ {id:'3',type:'livro',title:'Duna',creator:'Frank Herbert',year:'1965',status:'want',rating:0,progress:''},
+ {id:'13',type:'livro',title:'Cem Anos de Solidão',creator:'Gabriel García Márquez',year:'1967',status:'done',rating:5,progress:''},
+ {id:'14',type:'livro',title:'Torto Arado',creator:'Itamar Vieira Junior',year:'2019',status:'doing',rating:0,progress:'120/264'},
+ {id:'15',type:'livro',title:'1984',creator:'George Orwell',year:'1949',status:'done',rating:4,progress:''},
+ {id:'16',type:'livro',title:'A Hora da Estrela',creator:'Clarice Lispector',year:'1977',status:'done',rating:4,progress:''},
+ {id:'17',type:'livro',title:'O Hobbit',creator:'J. R. R. Tolkien',year:'1937',status:'want',rating:0,progress:''},
+ {id:'4',type:'filme',title:'Cidade de Deus',creator:'Fernando Meirelles',year:'2002',status:'done',rating:5,progress:''},
+ {id:'5',type:'filme',title:'A Viagem de Chihiro',creator:'Hayao Miyazaki',year:'2001',status:'done',rating:4,progress:''},
+ {id:'6',type:'filme',title:'Duna: Parte Dois',creator:'Denis Villeneuve',year:'2024',status:'want',rating:0,progress:''},
+ {id:'18',type:'filme',title:'Interestelar',creator:'Christopher Nolan',year:'2014',status:'done',rating:5,progress:''},
+ {id:'7',type:'manga',title:'Berserk',creator:'Kentaro Miura',year:'1989',status:'doing',rating:0,progress:'210'},
+ {id:'8',type:'manga',title:'Vagabond',creator:'Takehiko Inoue',year:'1998',status:'done',rating:5,progress:''},
+ {id:'9',type:'manga',title:'Chainsaw Man',creator:'Tatsuki Fujimoto',year:'2018',status:'want',rating:0,progress:''},
+ {id:'19',type:'manga',title:'One Piece',creator:'Eiichiro Oda',year:'1997',status:'doing',rating:0,progress:'1100'},
+ {id:'20',type:'manga',title:'Monster',creator:'Naoki Urasawa',year:'1994',status:'done',rating:5,progress:''},
+ {id:'10',type:'serie',title:'Dark',creator:'Baran bo Odar',year:'2017',status:'done',rating:5,progress:''},
+ {id:'11',type:'serie',title:'Ruptura',creator:'Dan Erickson',year:'2022',status:'doing',rating:0,progress:'2/4'},
+ {id:'12',type:'serie',title:'Arcane',creator:'Christian Linke',year:'2021',status:'want',rating:0,progress:''},
+ {id:'21',type:'serie',title:'Breaking Bad',creator:'Vince Gilligan',year:'2008',status:'done',rating:5,progress:''}
+];
+const KEY='acervo-estante:v1';
+const SPINE=['#2335c4','#df4127','#1b1916','#a87b22','#3a4a8c','#8c2f1f','#4b4436','#6a5320'];
+const FILM=['linear-gradient(170deg,#2335c4,#0d1240)','linear-gradient(170deg,#df4127,#3a0f08)','linear-gradient(170deg,#a87b22,#2a1d05)','linear-gradient(170deg,#3b3730,#0e0d0b)'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
+const safeImg=u=>/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(u||'')?u:'';
+
+let items=[],room='livros',filter='all',query='',editing=null,coverDraft='',lastDel=null,toastT=0;
+let db=null,uid=null,col=null;
+
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))return v}catch(e){}return null}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+async function persist(x){saveLocal();if(col){try{await col.doc(x.id).set(JSON.parse(JSON.stringify(x)))}catch(e){$('#store').textContent='Não salvou na conta agora; ficou neste navegador.'}}}
+async function unpersist(id){saveLocal();if(col){try{await col.doc(id).delete()}catch(e){}}}
+
+const inRoom=x=>ROOMS[room].types.includes(x.type);
+const words=x=>WORDS[x.type==='livro'||x.type==='manga'?'read':'watch'];
+function progOf(x){const p=String(x.progress||'');const m=/(\d+)\D+(\d+)/.exec(p);const n=/(\d+)/.exec(p);
+  if(x.type==='livro')return m?{a:+m[1],b:+m[2]}:{a:0,b:0};
+  if(x.type==='serie')return m?{a:+m[1],b:+m[2]}:{a:1,b:1};
+  return {a:n?+n[1]:0}}
+function progLabel(x){const v=progOf(x);
+  if(x.type==='livro')return v.b?`pág. ${v.a} de ${v.b}`:`pág. ${v.a}`;
+  if(x.type==='manga')return `cap. ${v.a}`;
+  if(x.type==='serie')return `T${v.a} · E${v.b}`;return ''}
+function step(x,d){const v=progOf(x);
+  if(x.type==='livro'){v.a=Math.max(0,v.a+d*10);if(v.b)v.a=Math.min(v.a,v.b);x.progress=v.a+'/'+v.b;if(v.b&&v.a>=v.b)finish(x)}
+  else if(x.type==='manga'){x.progress=String(Math.max(0,v.a+d))}
+  else if(x.type==='serie'){v.b=Math.max(1,v.b+d);x.progress=v.a+'/'+v.b}
+  persist(x);render()}
+function finish(x){x.status='done';toast(`${x.title} foi para os concluídos.`)}
+
+function coverStyle(x){const h=hash(x.title);
+  if(x.type==='livro')return `background:${SPINE[h%SPINE.length]}`;
+  if(x.type==='manga')return `background:${['#df4127','#2335c4','#1b1916','#a87b22'][h%4]}`;
+  return `background:${FILM[h%FILM.length]}`}
+function coverHTML(x){const img=safeImg(x.cover);return `<div class="cover" style="${coverStyle(x)}">${img?`<img src="${img}" alt="">`:`<span>${esc(x.title)}</span>`}</div>`}
+const star='<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.8 2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>';
+
+function renderRooms(){$('#rooms').innerHTML=Object.entries(ROOMS).map(([k,r])=>`<button type="button" data-room="${k}" class="${k===room?'on':''}" aria-pressed="${k===room}">${r.label}<i>${items.filter(x=>r.types.includes(x.type)).length}</i></button>`).join('')}
+function renderShelf(){const list=items.filter(inRoom);const el=$('#shelf');
+  if(!list.length){el.innerHTML='<p class="empty-s">Prateleira vazia. Adicione o primeiro.</p><div class="board"></div>';return}
+  if(room==='livros')el.innerHTML=list.map((x,i)=>{const h=hash(x.title);const w=34+h%22,ht=150+h%70;return `<button type="button" class="spine" data-open="${esc(x.id)}" title="${esc(x.title)}" style="width:${w}px;height:${ht}px;background:${SPINE[h%SPINE.length]};animation-delay:${i*45}ms">${esc(x.title)}<small>${esc((x.creator||'').split(' ').pop())}</small></button>`}).join('');
+  else if(room==='mangas')el.innerHTML=list.map((x,i)=>{const h=hash(x.title);return `<button type="button" class="vol" data-open="${esc(x.id)}" style="width:${92+h%20}px;height:${150+h%40}px;animation-delay:${i*60}ms;transform:rotate(${(h%5)-2}deg)"><b>${esc(x.title)}</b></button>`}).join('');
+  else el.innerHTML=`<div class="strip">${list.map((x,i)=>{const img=safeImg(x.cover);return `<button type="button" class="frame" data-open="${esc(x.id)}" style="${img?`background-image:url(${img})`:coverStyle(x)};animation-delay:${i*50}ms">${img?'':esc(x.title)}</button>`}).join('')}</div>`;
+  el.insertAdjacentHTML('beforeend','<div class="board"></div>')}
+function renderChips(){const w=WORDS[ROOMS[room].read?'read':'watch'];const base=items.filter(inRoom).filter(match);
+  $('#chips').innerHTML=[['all','Todos'],['doing',w.doing],['want',w.want],['done',w.done]].map(([k,l])=>`<button type="button" class="chip ${filter===k?'on':''}" data-f="${k}" aria-pressed="${filter===k}">${l}<i>${base.filter(x=>k==='all'||x.status===k).length}</i></button>`).join('')}
+function match(x){const q=query.trim().toLowerCase();return !q||(x.title+' '+x.creator).toLowerCase().includes(q)}
+function renderGrid(){const list=items.filter(inRoom).filter(match).filter(x=>filter==='all'||x.status===filter);
+  const order={doing:0,want:1,done:2};list.sort((a,b)=>order[a.status]-order[b.status]||a.title.localeCompare(b.title,'pt'));
+  $('#grid').innerHTML=list.length?list.map((x,i)=>{const w=words(x);const v=progOf(x);const pct=x.type==='livro'&&v.b?Math.round(v.a/v.b*100):null;
+   return `<article class="card" id="c-${esc(x.id)}" style="animation-delay:${Math.min(i,12)*35}ms">${coverHTML(x)}<div class="meta">
+   <h3>${esc(x.title)}</h3><p>${esc([TYPES[x.type].one,x.creator,x.year].filter(Boolean).join(' · '))}</p>
+   <div class="row"><button type="button" class="status ${x.status}" data-cycle="${esc(x.id)}" title="Mudar situação">${w[x.status]}</button></div>
+   ${x.status==='doing'&&x.type!=='filme'?`<div class="prog"><button type="button" data-step="-1" data-id="${esc(x.id)}" aria-label="Voltar">−</button><span>${progLabel(x)}</span><button type="button" data-step="1" data-id="${esc(x.id)}" aria-label="Avançar">+</button></div>${pct!==null?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}`:''}
+   ${x.status==='done'?`<div class="stars" role="group" aria-label="Nota">${[1,2,3,4,5].map(n=>`<button type="button" class="${n<=x.rating?'on':''}" data-rate="${n}" data-id="${esc(x.id)}" aria-label="${n} estrela${n>1?'s':''}">${star}</button>`).join('')}</div>`:''}
+   </div><button type="button" class="more" data-edit="${esc(x.id)}" aria-label="Editar ${esc(x.title)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></article>`}).join(''):`<p class="none">${query?'Nada encontrado com essa busca.':'Nada aqui ainda.'}</p>`}
+function renderSum(){const done=items.filter(x=>x.status==='done').length;const doing=items.filter(x=>x.status==='doing').length;const rated=items.filter(x=>x.rating>0);
+  const avg=rated.length?(rated.reduce((s,x)=>s+x.rating,0)/rated.length).toLocaleString('pt-BR',{maximumFractionDigits:1}):'–';
+  $('#sum').textContent=`${items.length} itens · ${done} concluídos · ${doing} em andamento · nota média ${avg}`}
+function render(){document.body.dataset.room=room;renderRooms();renderShelf();renderChips();renderGrid();renderSum()}
+
+/* eventos */
+$('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-room]');if(!b)return;room=b.dataset.room;filter='all';render();try{localStorage.setItem(KEY+':sala',room)}catch(_){}});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;renderChips();renderGrid()});
+$('#q').addEventListener('input',e=>{query=e.target.value;renderChips();renderGrid()});
+$('#shelf').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;filter='all';query='';$('#q').value='';renderChips();renderGrid();
+  const c=document.getElementById('c-'+b.dataset.open);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}});
+$('#grid').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const id=t.dataset.id||t.dataset.cycle||t.dataset.edit;const x=items.find(i=>i.id===id);if(!x)return;
+  if(t.dataset.cycle){x.status=NEXT[x.status];if(x.status==='doing'&&!x.progress)x.progress=x.type==='livro'?'0/300':x.type==='serie'?'1/1':'1';persist(x);render()}
+  else if(t.dataset.step)step(x,+t.dataset.step);
+  else if(t.dataset.rate){const n=+t.dataset.rate;x.rating=x.rating===n?0:n;persist(x);renderGrid();renderSum()}
+  else if(t.dataset.edit)openEd(x)});
+
+/* editor */
+function fillStatus(type){const w=WORDS[type==='livro'||type==='manga'?'read':'watch'];$('#fStatus').innerHTML=['want','doing','done'].map(k=>`<option value="${k}">${w[k]}</option>`).join('');$('#lCreator').firstChild.textContent=TYPES[type].who}
+function openEd(x){editing=x;coverDraft=x?.cover||'';$('#dlgT').textContent=x?'Editar':'Novo item';
+  const type=x?.type||ROOMS[room].types[0];$('#fType').value=type;fillStatus(type);
+  $('#fTitle').value=x?.title||'';$('#fCreator').value=x?.creator||'';$('#fYear').value=x?.year||'';$('#fStatus').value=x?.status||'want';
+  $('#del').hidden=!x;$('#noCover').hidden=!coverDraft;$('#dlg').showModal();setTimeout(()=>$('#fTitle').focus(),50)}
+$('#add').onclick=()=>openEd(null);
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#fType').onchange=e=>{const s=$('#fStatus').value;fillStatus(e.target.value);$('#fStatus').value=s};
+$('#pick').onclick=()=>$('#fCover').click();
+$('#noCover').onclick=()=>{coverDraft='';$('#noCover').hidden=true};
+$('#fCover').onchange=e=>{const f=e.target.files[0];if(!f||!/^image\//.test(f.type))return;const img=new Image();const url=URL.createObjectURL(f);
+  img.onload=()=>{const k=Math.min(1,360/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);coverDraft=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);$('#noCover').hidden=false;$('#pick').textContent='Trocar imagem'};img.src=url;e.target.value=''};
+$('#form').addEventListener('submit',e=>{e.preventDefault();const title=$('#fTitle').value.trim();if(!title)return;
+  const x=editing||{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),rating:0,progress:''};
+  Object.assign(x,{title,creator:$('#fCreator').value.trim(),year:$('#fYear').value.trim().slice(0,4),type:$('#fType').value,status:$('#fStatus').value,cover:coverDraft});
+  if(!editing)items.push(x);
+  const r=Object.keys(ROOMS).find(k=>ROOMS[k].types.includes(x.type));room=r;persist(x);$('#dlg').close();render();
+  requestAnimationFrame(()=>{const c=document.getElementById('c-'+x.id);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('flash')}})});
+$('#del').onclick=()=>{const x=editing;if(!x)return;items=items.filter(i=>i!==x);lastDel=x;unpersist(x.id);$('#dlg').close();render();toast(`${x.title} saiu da estante.`,true)};
+function toast(t,undo){$('#toastT').textContent=t;$('#undo').hidden=!undo;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
+$('#undo').onclick=()=>{if(!lastDel)return;items.push(lastDel);persist(lastDel);lastDel=null;$('#toast').classList.remove('on');render()};
+
+/* início */
+const local=load();items=local||SEED.map(x=>({...x}));
+try{const r=localStorage.getItem(KEY+':sala');if(ROOMS[r])room=r}catch(_){}
+render();
+(async()=>{const tm=setTimeout(()=>{if(!col)$('#store').textContent='Salvo neste navegador.'},10000);
+  try{if(!window.claude?.use){clearTimeout(tm);if(local)$('#store').textContent='Salvo neste navegador.';return}
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);const id=d&&u&&await u.id();
+    if(!id){clearTimeout(tm);return}
+    db=d;uid=id;const c=db.collection('data/users/'+id);const snap=await c.get();clearTimeout(tm);col=c;
+    const remote=snap.docs.map(s=>({...s.data(),id:s.id})).filter(x=>x&&x.title);
+    if(remote.length){items=remote;saveLocal();render()}else if(!snap.metadata?.fromCache){for(const x of items)persist(x)}
+    $('#store').textContent='Salvo na sua conta, visível só para você.'}
+  catch(e){clearTimeout(tm);$('#store').textContent='Conta indisponível agora; salvando neste navegador.'}})();
+}
+</script>
+</body>
+</html>

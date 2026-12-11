@@ -1,0 +1,7 @@
+/* Corredor dos sonhos no Acervo: o jardim continua de dia; a moldura ganha papel, tinta e o rosa vira vermelhão suave */
+html.in-acervo, html.in-acervo[data-theme] { color-scheme: light; }
+html.in-acervo { --bg: #f2ede2; --ink: #1b1916; --mute: #6c6558; --line: rgba(27,25,22,.16); --acc: #e8735c; --acc2: #f8ddd5; --pink: #e8735c; --paper: rgba(251,248,241,.9); --serif: var(--f-display); }
+html.in-acervo body { font-family: var(--f-text); }
+html.in-acervo .brand h1 { font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+html.in-acervo .btn.main { color: #fff; }
+html.in-acervo .btn:not(.main) { background: rgba(251,248,241,.8); }
