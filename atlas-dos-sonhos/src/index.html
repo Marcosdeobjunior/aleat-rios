@@ -415,6 +415,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SMALL=matchMedia('(max-width:760px)').matches||(navigator.hardwareConcurrency||8)<=4;
@@ -507,7 +508,9 @@ const M={
  warm:new THREE.MeshBasicMaterial({color:hdr('#ffcf8a',3)}),
  bulb:new THREE.MeshBasicMaterial({color:hdr('#ffd598',5)}),
  cord:new THREE.MeshBasicMaterial({color:'#4a3f33'}),
- flower:new THREE.MeshStandardMaterial({roughness:.7,envMapIntensity:.8}),
+ flower:new THREE.MeshStandardMaterial({roughness:.55,envMapIntensity:.9,vertexColors:true,side:THREE.DoubleSide}),
+ bud:new THREE.MeshStandardMaterial({roughness:.7,envMapIntensity:.8}),
+ fcenter:new THREE.MeshStandardMaterial({color:'#f2c94c',roughness:.9,emissive:'#7a5410',emissiveIntensity:.25}),
  lily:new THREE.MeshStandardMaterial({color:'#6a9a4c',roughness:.6,side:THREE.DoubleSide}),
  trunk:new THREE.MeshStandardMaterial({color:'#6b5440',roughness:1}),
  crown:new THREE.MeshStandardMaterial({map:leafTex,roughness:1,envMapIntensity:.5}),
@@ -524,7 +527,7 @@ const G={
  lant:new THREE.BoxGeometry(.13,.2,.13),lantCap:new THREE.ConeGeometry(.12,.1,4).rotateY(Math.PI/4),lantArm:new THREE.BoxGeometry(.04,.04,.26),
  sign:new RoundedBoxGeometry(1.7,.44,.05,2,.02),signFace:new THREE.PlaneGeometry(1.62,.38),rope:new THREE.CylinderGeometry(.008,.008,.3,4),
  leak:new THREE.PlaneGeometry(1.5,1.7),room:new THREE.BoxGeometry(1.38,2.72,1.1),
- blob:new THREE.IcosahedronGeometry(1,2),bud:new THREE.IcosahedronGeometry(1,0),stoneBox:new RoundedBoxGeometry(1,1,1,2,.1),
+ blob:new THREE.IcosahedronGeometry(1,2),bud:new THREE.IcosahedronGeometry(1,1),stoneBox:new RoundedBoxGeometry(1,1,1,2,.1),
  bulb:new THREE.SphereGeometry(.045,8,6),post:new THREE.CylinderGeometry(.06,.07,3.9,8).translate(0,1.95,0),
  trunk:new THREE.CylinderGeometry(.14,.22,1,7).translate(0,.5,0),lily:new THREE.CircleGeometry(.3,20,.35,TAU-.7).rotateX(-Math.PI/2)
 };
@@ -572,7 +575,7 @@ const pLeaves=[-1,1].map(s=>{const pv=new THREE.Group();pv.position.set(s*PH,0,.
  portal.add(pv);return pv});
 
 /* petals and sparkles flowing out of the portal */
-const PN=SMALL?2600:6500,pg=new THREE.BufferGeometry(),pa=new Float32Array(PN*4);
+const PN=SMALL?1500:3800,pg=new THREE.BufferGeometry(),pa=new Float32Array(PN*4);
 for(let i=0;i<PN;i++)pa.set([Math.random(),Math.random(),Math.random(),Math.random()],i*4);
 pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(PN*3),3));pg.setAttribute('aS',new THREE.BufferAttribute(pa,4));
 const partU={uT:{value:0},uO:{value:new V3()},uLen:{value:40},uBoost:{value:0},uPR:{value:1}};
@@ -595,7 +598,7 @@ const parts=new THREE.Points(pg,new THREE.ShaderMaterial({uniforms:partU,transpa
 parts.frustumCulled=false;scene.add(parts);
 
 /* fireflies */
-const FN=SMALL?260:600,fg=new THREE.BufferGeometry(),fp=new Float32Array(FN*3),fs=new Float32Array(FN);
+const FN=SMALL?160:360,fg=new THREE.BufferGeometry(),fp=new Float32Array(FN*3),fs=new Float32Array(FN);
 for(let i=0;i<FN;i++){fp[i*3]=(Math.random()*2-1)*6;fp[i*3+1]=.3+Math.random()*2.8;fp[i*3+2]=8-Math.random()*95;fs[i]=Math.random()}
 fg.setAttribute('position',new THREE.BufferAttribute(fp,3));fg.setAttribute('aS',new THREE.BufferAttribute(fs,1));
 const ffU={uT:{value:0},uPR:{value:1}};
@@ -627,7 +630,7 @@ function shape(form,seed){
  default:return r=>{if(r()<.15){const v=sph(r),k=Math.pow(r(),2.2)*.5;return[v[0]*k,v[1]*k,v[2]*k,.05]}const v=sph(r),k=1.1+gs(r)*.03;return[v[0]*k,v[1]*k,v[2]*k,(v[1]+1)/2]};
  }
 }
-const RN=SMALL?5000:11000,rg=new THREE.BufferGeometry(),rp=new Float32Array(RN*3),rc=new Float32Array(RN*3),rs=new Float32Array(RN);
+const RN=SMALL?3600:7500,rg=new THREE.BufferGeometry(),rp=new Float32Array(RN*3),rc=new Float32Array(RN*3),rs=new Float32Array(RN);
 for(let i=0;i<RN;i++)rs[i]=Math.random();
 rg.setAttribute('position',new THREE.BufferAttribute(rp,3));rg.setAttribute('color',new THREE.BufferAttribute(rc,3));rg.setAttribute('aS',new THREE.BufferAttribute(rs,1));
 const roomU={uT:{value:0},uOpen:{value:0},uPR:{value:1}};
@@ -660,6 +663,19 @@ function signTex(d){
 }
 
 /* ---------- instancing helpers ---------- */
+/* flower: two cupped rings of soft petals + separate golden centre */
+G.blossom=(()=>{const parts=[];
+ const petal=(len,wid,off,tilt,a,zz,tipL)=>{const g=new THREE.SphereGeometry(1,9,5);g.scale(wid,len,.09);g.translate(0,off,0);
+  const c=[],p=g.attributes.position;for(let i=0;i<p.count;i++){const t=Math.min(1,Math.max(0,(p.getY(i)-off+len)/(2*len)));const v=.78+.22*Math.pow(t,.7)*tipL;c.push(v,v*.97+.03*t,v*.98+.02*t)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.rotateX(tilt);g.rotateZ(a);g.translate(0,0,zz);return g};
+ for(let i=0;i<5;i++)parts.push(petal(.5,.36,.5,.38,i*TAU/5,0,1));
+ for(let i=0;i<5;i++)parts.push(petal(.34,.26,.3,.85,i*TAU/5+TAU/10,.06,.92));
+ const m=mergeGeometries(parts.map(g=>g.toNonIndexed()));m.computeVertexNormals();return m})();
+G.fcenter=(()=>{const g=new THREE.SphereGeometry(.17,10,6);g.scale(1,1,.65);g.translate(0,0,.16);return g})();
+const fl=(x,y,z,sc,col,face,r)=>{sc*=1.7;const sp=r()*TAU,t1=(r()-.5)*.6,t2=(r()-.5)*.6;
+ if(face==='up')return[x,y,z,sc,sc,sc,-Math.PI/2+t1,t2,sp,col];
+ if(face==='x')return[x,y,z,sc,sc,sc,t1,-Math.sign(x)*Math.PI/2+t2,sp,col];
+ return[x,y,z,sc,sc,sc,t1,t2,sp,col]};
 const FLOW=['#f6c1cf','#ffffff','#e7a1bd','#fff1b0','#cdb8e8','#ffd3b4'].map(c=>new THREE.Color(c));
 function inst(geo,mat,list,{cast=false,recv=false}={}){if(!list.length)return null;const m=new THREE.InstancedMesh(geo,mat,list.length),o=new THREE.Object3D();
  list.forEach((e,i)=>{o.position.set(e[0],e[1],e[2]);o.rotation.set(e[6]||0,e[7]||0,e[8]||0);o.scale.set(e[3],e[4],e[5]);o.updateMatrix();m.setMatrixAt(i,o.matrix);if(e[9])m.setColorAt(i,e[9])});
@@ -699,7 +715,7 @@ function build(list){
  const GN=SMALL?9000:24000;
  for(let i=0;i<GN;i++){const s=r()<.5?-1:1,u=r();let x;if(u<.55)x=4.22+r()*.8;else if(u<.7)x=2.45+r()*1.75;else x=6.4+Math.pow(r(),1.6)*16;const z=z0+2-r()*(L+4);if(u>=.55&&u<.7&&r()<.75)continue;
   const h=.6+r()*.9;grass.push([s*x,0,z,1,h,1,0,r()*TAU,0,new THREE.Color().setHSL(.22+r()*.06,.45+r()*.2,.32+r()*.18)])}
- for(let i=0;i<(SMALL?500:1400);i++){const s=r()<.5?-1:1,x=4.25+r()*.75,z=z0-r()*L;flowers.push([s*x,.22+r()*.2,z,.05,.05,.05,0,0,0,FLOW[Math.floor(r()*FLOW.length)]])}
+ for(let i=0;i<(SMALL?500:1400);i++){const s=r()<.5?-1:1,x=4.25+r()*.75,z=z0-r()*L;flowers.push(fl(s*x,.24+r()*.22,z,.045+r()*.02,FLOW[Math.floor(r()*FLOW.length)],'up',r))}
  // fairy-light posts and strings
  const cord=[];
  for(let k=0;;k++){const z=-1.4-k*6.5;if(z<zEnd+2)break;
@@ -726,16 +742,16 @@ function build(list){
   const W=v=>side.localToWorld(new V3(...v));
   for(let x=x0;x<x1;x+=.42){for(const y of[.35,1.1,1.85,2.6]){if(near(x,y)||r()<.25)continue;const p=W([x+gs(r)*.1,y+gs(r)*.12,.02+r()*.1]),sc=.32+r()*.22;blobs.push([p.x,p.y,p.z,sc,sc*.9,sc,0,r()*TAU,0])}
    const p=W([x+gs(r)*.1,3.05+r()*.15,-.65+gs(r)*.35]),sc=.5+r()*.3;blobs.push([p.x,p.y,p.z,sc,sc*.8,sc,0,r()*TAU,0]);
-   if(r()<.9){const q=W([x+gs(r)*.2,.2+r()*2.9,.25]);if(!near(lx(0)*0+x,q.y))flowers.push([q.x,q.y,q.z,.055,.055,.055,0,0,0,FLOW[Math.floor(r()*FLOW.length)]])}}
+   if(r()<.9){const q=W([x+gs(r)*.2,.2+r()*2.9,.25]);if(!near(lx(0)*0+x,q.y))flowers.push(fl(q.x,q.y,q.z,.05+r()*.025,FLOW[Math.floor(r()*FLOW.length)],'x',r))}}
   myDoors.forEach(([d,hx,z])=>side.add(makeDoor(d,hx,side,s,z,flowers,buds,r)));
  }
  // end hedges either side of the portal
  for(const s of[-1,1]){add(boxUV(new THREE.BoxGeometry(3.4,3.1,1.3)),M.leaf,s*4.6,1.5,zEnd-.4,{cast:true})}
  portal.position.set(0,-.26,zEnd);portalLight.position.set(0,2.8,zEnd+2.5);partU.uO.value.set(0,2.6,zEnd);partU.uLen.value=-zEnd+5;
- for(let i=0;i<70;i++){const a=Math.PI*(i/69),R=3.12+r()*.18,x=Math.cos(a)*R,y=PS+Math.sin(a)*R-.26;flowers.push([x,y,zEnd+.45+r()*.2,.09,.09,.09,0,0,0,FLOW[Math.floor(r()*3)]]);if(i%2)blobs.push([x*.98,y,zEnd+.3,.22,.18,.22,0,r()*TAU,0])}
- for(let i=0;i<30;i++){const s=r()<.5?-1:1,y=r()*PS;flowers.push([s*(3.05+r()*.12),y,zEnd+.5,.08,.08,.08,0,0,0,FLOW[Math.floor(r()*3)]])}
- [inst(G.stoneBox,M.stone,stones,{recv:true,cast:true}),inst(G.stoneBox,M.stone,cope,{recv:true}),inst(bladeGeo,bladeMat,grass),inst(G.bud,M.flower,flowers),inst(G.blob,M.blob,blobs,{cast:true,recv:true}),
-  inst(G.bud,M.flower,buds),inst(G.bulb,M.bulb,bulbs),inst(G.lily,M.lily,lilies),inst(G.trunk,M.trunk,trunks,{cast:true}),inst(G.blob,M.crown,crowns,{cast:true})].forEach(m=>m&&hall.add(m));
+ for(let i=0;i<70;i++){const a=Math.PI*(i/69),R=3.12+r()*.18,x=Math.cos(a)*R,y=PS+Math.sin(a)*R-.26;flowers.push(fl(x,y,zEnd+.45+r()*.2,.08+r()*.03,FLOW[Math.floor(r()*3)],'z',r));if(i%2)blobs.push([x*.98,y,zEnd+.3,.22,.18,.22,0,r()*TAU,0])}
+ for(let i=0;i<30;i++){const s=r()<.5?-1:1,y=r()*PS;flowers.push(fl(s*(3.05+r()*.12),y,zEnd+.5,.07+r()*.03,FLOW[Math.floor(r()*3)],'z',r))}
+ [inst(G.stoneBox,M.stone,stones,{recv:true,cast:true}),inst(G.stoneBox,M.stone,cope,{recv:true}),inst(bladeGeo,bladeMat,grass),inst(G.blossom,M.flower,flowers),inst(G.fcenter,M.fcenter,flowers.map(e=>e.slice(0,9))),inst(G.blob,M.blob,blobs,{cast:true,recv:true}),
+  inst(G.bud,M.bud,buds),inst(G.bulb,M.bulb,bulbs),inst(G.lily,M.lily,lilies),inst(G.trunk,M.trunk,trunks,{cast:true}),inst(G.blob,M.crown,crowns,{cast:true})].forEach(m=>m&&hall.add(m));
  hall.updateMatrixWorld(true);
  dispatchEvent(new CustomEvent('hall-layout',{detail:{doors:doorList.map(d=>({id:d.id,f:(z0-d.z)/(z0-zEnd)})).sort((a,b)=>a.f-b.f)}}));
 }
@@ -761,7 +777,7 @@ function makeDoor(d,hx,side,s,z,flowers,buds,r){
  // roses on the arch bloom with progress
  const W=v=>side.localToWorld(new V3(...v)),bloom=Math.round(8+40*d.prog);
  for(let i=0;i<46;i++){const a=Math.PI*r(),R=1.0+r()*.14,v=[hx+Math.cos(a)*R,2.0+Math.sin(a)*R,.18+r()*.1];if(r()<.4){v[0]=hx+(r()<.5?-1:1)*(1+r()*.1);v[1]=.6+r()*1.4}const p=W(v);
-  if(i<bloom)flowers.push([p.x,p.y,p.z,.075,.075,.075,0,0,0,FLOW[[0,1,2,5][Math.floor(r()*4)]]]);else buds.push([p.x,p.y,p.z,.11,.09,.11,0,r()*TAU,0,new THREE.Color().setHSL(.27,.4,.3+r()*.1)])}
+  if(i<bloom)flowers.push(fl(p.x,p.y,p.z,.075+r()*.02,FLOW[[0,1,2,5][Math.floor(r()*4)]],'x',r));else buds.push([p.x,p.y,p.z,.05,.075,.05,(r()-.5)*.8,r()*TAU,(r()-.5)*.8,new THREE.Color().setHSL(.95+r()*.04,.45,.55+r()*.1)])}
  [leaf,fr,sb,sf].forEach(m=>{m.userData.door=d.id;pick.push(m)});
  doorList.push({id:d.id,d,z,s,hx,side,pivot,room,pm,lk,st,winMat,center:()=>side.localToWorld(new V3(hx,1.45,0)),normal:()=>new V3(-s,0,0),roomPos:()=>side.localToWorld(new V3(hx,1.35,-.75))});
  return g;
@@ -818,7 +834,7 @@ function tick(){
  const k=1-Math.exp(-dt*(RM?6:2.2)),kl=1-Math.exp(-dt*(RM?8:3));
  const fd=focusId&&doorList.find(x=>x.id===focusId),mobile=W<760;
  if(fd){const c=fd.center(),nrm=fd.normal();des.copy(c).addScaledVector(nrm,mobile?4.6:4.1);des.y=2.05;desL.copy(c);desL.y=1.85}
- else{railZ+=(railT-railZ)*k;const bob=RM?0:Math.sin(t*1.3)*.03;des.set(0,1.95+bob,railZ);const yaw=-ndc.x*.32,pitch=ndc.y*.12;desL.set(Math.sin(yaw)*10,1.95+pitch*10-.1,railZ-Math.cos(yaw)*10)}
+ else{railZ+=(railT-railZ)*k;const bob=RM?0:Math.sin(t*1.3)*.03;des.set(0,1.95+bob,railZ);const yaw=ndc.x*.42,pitch=ndc.y*.12;desL.set(Math.sin(yaw)*10,1.95+pitch*10-.1,railZ-Math.cos(yaw)*10)}
  camPos.lerp(des,k);look.lerp(desL,kl);camera.position.copy(camPos);camera.lookAt(look);
  sky.position.copy(camPos);
  const panelRight=fd&&fd.s<0,tx=fd&&!mobile?(panelRight?1:-1)*Math.min(250,W*.2):0,ty=fd&&mobile?H*.24:0;
