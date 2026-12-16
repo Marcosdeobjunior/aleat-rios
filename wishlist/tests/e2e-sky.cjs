@@ -1,0 +1,161 @@
+// Checagem visual e de comportamento do céu de desejos (fora do `npm test`).
+// Uso: em wishlist/, `python3 -m http.server 8765 &` e depois `node tests/e2e-sky.cjs [pasta-dos-prints]`.
+const { chromium } = require('playwright');
+
+const URL = process.env.SKY_URL || 'http://localhost:8765/';
+const SHOTS = process.argv[2] || null;
+
+(async () => {
+  const errs = [];
+  const fail = (msg) => errs.push(msg);
+  const check = (cond, msg) => { if (!cond) fail(msg); };
+
+  const browser = await chromium.launch();
+  const watch = (page) => {
+    page.on('pageerror', (e) => fail(`pageerror: ${e.message}`));
+    page.on('console', (m) => {
+      // Fontes do Google podem não carregar sem rede; o resto conta como erro.
+      if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) fail(`console: ${m.text()}`);
+    });
+    page.on('response', (r) => {
+      if (r.url().startsWith(URL) && r.status() >= 400) fail(`HTTP ${r.status()} ${r.url()}`);
+    });
+  };
+
+  // ---------- Computador ----------
+  const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(5000);
+  watch(page);
+  await page.goto(URL);
+  await page.waitForSelector('#sky .star', { timeout: 5000 }).catch(() => fail('nenhuma .star apareceu'));
+
+  const nStars = await page.locator('#sky .star').count();
+  const nConst = await page.locator('#sky .cstar').count();
+  check(nStars === 3, `esperava 3 .star, veio ${nStars}`);
+  check(nConst === 1, `esperava 1 estrela na constelação, veio ${nConst}`);
+
+  if (nStars) {
+    const first = page.locator('#sky .star').first();
+    const attrs = await first.evaluate((el) => ({
+      tabindex: el.getAttribute('tabindex'), role: el.getAttribute('role'), aria: el.getAttribute('aria-label'),
+      x: el.dataset.x, y: el.dataset.y,
+    }));
+    check(attrs.tabindex === '0' && attrs.role === 'button', 'estrela sem tabindex=0/role=button');
+    check(/^.+, (R\$\s?[\d.,]+|sem preço), \d+% guardado/.test(attrs.aria || ''), `aria-label fora do formato: ${attrs.aria}`);
+    check(attrs.x && attrs.y, 'estrela sem data-x/data-y');
+
+    // Clique abre o painel com o cartão.
+    await first.click();
+    await page.waitForTimeout(250);
+    check(await page.locator('#wish-panel').isVisible(), 'painel não abriu no clique');
+    check(await page.locator('#wish-panel .card').count() === 1, 'painel sem .card');
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/sky-desktop-panel.png` });
+    await page.locator('#wish-panel [data-panel-close]').click();
+    await page.waitForTimeout(150);
+    check(!(await page.locator('#wish-panel').isVisible()), 'painel não fechou no botão de fechar');
+  }
+
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/sky-desktop.png` });
+
+  // Filtro por tag apaga as outras estrelas.
+  await page.locator('#tags [data-tag="viagem"]').click();
+  await page.waitForTimeout(150);
+  const lit = await page.locator('#sky .star:not(.dimmed)').count();
+  check(lit === 1, `com #viagem esperava 1 estrela acesa, veio ${lit}`);
+
+  // Excluir pelo painel fecha o painel.
+  const viagem = page.locator('#sky .star:not(.dimmed)').first();
+  if (await viagem.count()) {
+    await viagem.click();
+    await page.waitForTimeout(200);
+    check(await page.locator('#wish-panel').isVisible(), 'painel não abriu na estrela filtrada');
+    await page.locator('#wish-panel [data-action="delete"]').click();
+    await page.waitForTimeout(700);
+    check(!(await page.locator('#wish-panel').isVisible()), 'painel continuou aberto depois de excluir');
+    check(await page.locator('#sky .star').count() === 2, 'estrela excluída continua no céu');
+  }
+
+  // Estrela selecionada que some com a busca fecha o painel.
+  await page.locator('#sky .star').first().click();
+  await page.waitForTimeout(200);
+  await page.fill('#q', 'zzzz-nada');
+  await page.waitForTimeout(400);
+  check(!(await page.locator('#wish-panel').isVisible()), 'painel continuou aberto com a estrela fora do filtro');
+  await page.fill('#q', '');
+  await page.waitForTimeout(400);
+
+  // Céu → Lista.
+  await page.locator('#view [data-view="list"]').click();
+  await page.waitForTimeout(300);
+  check(await page.locator('#grid .card').first().isVisible().catch(() => false), '#grid .card não ficou visível na Lista');
+  check(!(await page.locator('#sky').isVisible()), '#sky continua visível na Lista');
+  const savedView = await page.evaluate(() => JSON.parse(localStorage.getItem('desejario:prefs') || '{}').view);
+  check(savedView === 'list', `prefs.view não foi salvo (${savedView})`);
+  await page.locator('#view [data-view="sky"]').click();
+  await page.waitForTimeout(300);
+  check(await page.locator('#sky').isVisible(), '#sky não voltou');
+
+  // Lista nova e vazia: estado vazio por cima do céu.
+  await page.locator('#btn-new-list').click();
+  await page.fill('#form-list [name="name"]', 'Vazia');
+  await page.locator('#form-list [type="submit"]').click();
+  await page.waitForTimeout(500);
+  check(await page.locator('#empty').isVisible(), '#empty não apareceu na lista vazia');
+  check(await page.locator('#sky').isVisible(), 'o céu sumiu na lista vazia');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/sky-desktop-empty.png` });
+  await page.locator('#lists [data-list]').first().click();
+  await page.waitForTimeout(400);
+
+  // Teclado: Tab até uma estrela e Enter.
+  await page.locator('#hero-name').click();
+  let onStar = false;
+  for (let k = 0; k < 40 && !onStar; k++) {
+    await page.keyboard.press('Tab');
+    onStar = await page.evaluate(() => document.activeElement?.classList?.contains('star'));
+  }
+  check(onStar, 'Tab não chegou numa estrela');
+  if (onStar) {
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(250);
+    check(await page.locator('#wish-panel').isVisible(), 'Enter na estrela não abriu o painel');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    check(!(await page.locator('#wish-panel').isVisible()), 'Escape não fechou o painel');
+    const back = await page.evaluate(() => document.activeElement?.classList?.contains('star'));
+    check(back, 'o foco não voltou para a estrela ao fechar');
+  }
+
+  // Lista compartilhada (só leitura): céu e painel funcionam, sem ações.
+  await page.locator('#btn-share').click();
+  await page.waitForTimeout(200);
+  const shareUrl = await page.inputValue('#share-url');
+  const ro = await ctx.newPage();
+  watch(ro);
+  await ro.goto(shareUrl);
+  await ro.waitForSelector('#sky .star', { timeout: 5000 }).catch(() => fail('céu vazio na lista compartilhada'));
+  await ro.locator('#sky .star').first().click();
+  await ro.waitForTimeout(250);
+  check(await ro.locator('#wish-panel').isVisible(), 'painel não abriu na lista compartilhada');
+  check(!(await ro.locator('#wish-panel .card-actions').isVisible().catch(() => false)), 'ações visíveis na lista compartilhada');
+  await ctx.close();
+
+  // ---------- Celular ----------
+  const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const m = await mctx.newPage();
+  watch(m);
+  await m.goto(URL);
+  await m.waitForSelector('#sky .star', { timeout: 5000 }).catch(() => fail('celular: nenhuma .star'));
+  const hiddenAlways = await m.evaluate(() => [...document.querySelectorAll('#sky .label.always')].every((t) => getComputedStyle(t).display === 'none' || getComputedStyle(t).opacity === '0'));
+  check(hiddenAlways, 'celular: rótulos .always aparecem abaixo de 700px');
+  if (SHOTS) await m.screenshot({ path: `${SHOTS}/sky-mobile.png`, fullPage: true });
+  await m.locator('#sky .star').first().tap();
+  await m.waitForTimeout(500);
+  check(await m.locator('#wish-panel').isVisible(), 'celular: gaveta não abriu');
+  if (SHOTS) await m.screenshot({ path: `${SHOTS}/sky-mobile-panel.png` });
+  await mctx.close();
+
+  await browser.close();
+  console.log(JSON.stringify({ ok: errs.length === 0, errs }, null, 1));
+  process.exit(errs.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

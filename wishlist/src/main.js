@@ -6,6 +6,8 @@ import {
 } from './model.js';
 import { loadState, saveState, loadPrefs, savePrefs, download, initCloud, claudeUse } from './storage.js';
 import { confetti, countTo, coins } from './fx.js';
+import { layoutStars, layoutConstellation, labelText } from './skyLayout.js';
+import { renderSky } from './sky.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -19,6 +21,9 @@ const view = { query: '', tag: '' };
 const seen = new Set(); // ids já exibidos (não repetem a animação de entrada)
 const lastP = new Map(); // último progresso mostrado de cada card (anima a barra)
 let justBought = null;
+let selectedId = null; // estrela aberta no painel
+prefs.view = prefs.view === 'list' ? 'list' : 'sky';
+const skyView = () => prefs.view === 'sky';
 
 const shareMatch = location.hash.match(/^#share=([\w-]+)/);
 if (shareMatch) {
@@ -142,9 +147,8 @@ function renderTags(items) {
     : '';
 }
 
-function renderGrid(items) {
+function renderGrid(visible) {
   const grid = $('#grid');
-  const visible = filterSort(items, { query: view.query, status: prefs.status, sort: prefs.sort, tag: view.tag });
 
   // FLIP: guarda onde cada card estava para animar a mudança de posição.
   const before = new Map($$('.card', grid).map((el) => [el.dataset.id, el.getBoundingClientRect()]));
@@ -176,32 +180,97 @@ function renderGrid(items) {
       img.outerHTML = placeholder(it);
     }, { once: true });
   }
+}
 
+const ariaFor = (it) => `${it.name || 'Sem nome'}, ${it.price ? formatBRL(it.price) : 'sem preço'}, ${Math.round(progress(it) * 100)}% guardado${it.status === 'bought' ? ', conquistado' : ''}`;
+
+function renderSkyView(items, visible) {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const decorate = (s) => ({ ...s, text: labelText(byId.get(s.id).name || 'Sem nome'), aria: ariaFor(byId.get(s.id)) });
+  const shown = new Set(visible.map((i) => i.id));
+  renderSky($('#sky'), {
+    stars: layoutStars(items).map(decorate),
+    constellation: layoutConstellation(items).map(decorate),
+    dimmedIds: new Set(items.filter((i) => !shown.has(i.id)).map((i) => i.id)),
+    selectedId,
+  });
+}
+
+function renderEmpty(items, visible) {
   const empty = $('#empty');
-  empty.hidden = visible.length > 0;
-  if (!visible.length) {
-    const filtering = view.query || view.tag || prefs.status !== 'all';
-    $('#empty-title').textContent = filtering ? 'Nenhum desejo encontrado' : 'Nada por aqui ainda';
-    $('#empty-text').textContent = filtering
-      ? 'Tente outra busca ou limpe os filtros.'
-      : 'Adicione o primeiro desejo desta lista e comece a encher o cofrinho.';
-    $('[data-action="new-item"]', empty).hidden = !!filtering;
+  // No céu, o aviso fica por cima das estrelas; na lista, abaixo dos filtros.
+  if (skyView()) { if (empty.parentElement !== $('#sky-wrap')) $('#sky-wrap').append(empty); }
+  else if (empty.previousElementSibling !== $('#grid')) $('#grid').after(empty);
+
+  const filtering = !!(view.query || view.tag || prefs.status !== 'all');
+  const allBought = items.length > 0 && items.every((i) => i.status === 'bought');
+  let mode = null;
+  if (!items.length) mode = 'new';
+  else if (!visible.length) mode = 'filter';
+  else if (skyView() && allBought && !filtering) mode = 'done';
+  empty.hidden = !mode;
+  if (!mode) return;
+  const texts = {
+    new: ['Nada por aqui ainda', 'Adicione o primeiro desejo desta lista e comece a encher o cofrinho.'],
+    filter: ['Nenhum desejo encontrado', 'Tente outra busca ou limpe os filtros.'],
+    done: ['Todos os desejos foram realizados', 'A constelação está completa. Que tal fazer um novo desejo?'],
+  };
+  $('#empty-title').textContent = texts[mode][0];
+  $('#empty-text').textContent = texts[mode][1];
+  $('[data-action="new-item"]', empty).hidden = mode === 'filter';
+}
+
+function renderPanel(visible) {
+  const panel = $('#wish-panel');
+  const item = skyView() && selectedId ? visible.find((i) => i.id === selectedId) : null;
+  if (!item) {
+    selectedId = null;
+    panel.hidden = true;
+    $('#panel-body').innerHTML = '';
+    return;
   }
+  const body = $('#panel-body');
+  body.innerHTML = cardHTML(item);
+  panel.hidden = false;
+  requestAnimationFrame(() => {
+    for (const bar of $$('.bar span', body)) bar.style.setProperty('--p', bar.dataset.p);
+  });
+  lastP.set(item.id, progress(item));
+  const img = $('img[data-fallback]', body);
+  img?.addEventListener('error', () => { img.outerHTML = placeholder(item); }, { once: true });
+}
+
+/** Céu ou lista, conforme a vista escolhida, com os mesmos filtros. */
+function renderView(items = listItems()) {
+  const visible = filterSort(items, { query: view.query, status: prefs.status, sort: prefs.sort, tag: view.tag });
+  const sky = skyView();
+  document.body.dataset.view = prefs.view;
+  $('#sky-wrap').hidden = !sky;
+  $('#grid').hidden = sky;
+  if (sky) {
+    $('#grid').innerHTML = '';
+    renderSkyView(items, visible);
+  } else renderGrid(visible);
+  renderEmpty(items, visible);
+  renderPanel(visible);
   justBought = null;
 }
 
 function renderControls() {
   $$('#status button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.status === prefs.status)));
+  $$('#view button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.view === prefs.view)));
   moveSegPill();
   $('#sort').value = prefs.sort;
 }
 
 function moveSegPill() {
-  const btn = $(`#status button[aria-checked="true"]`);
-  const pill = $('.seg-pill');
-  if (!btn) return;
-  pill.style.width = `${btn.offsetWidth}px`;
-  pill.style.transform = `translateX(${btn.offsetLeft}px)`;
+  for (const group of $$('.segmented')) {
+    const btn = $('button[aria-checked="true"]', group);
+    const pill = $('.seg-pill', group);
+    if (!btn || !pill) continue;
+    pill.style.width = `${btn.offsetWidth}px`;
+    pill.style.transform = `translateX(${btn.offsetLeft}px)`;
+  }
 }
 
 function render() {
@@ -212,7 +281,7 @@ function render() {
   renderStats(items);
   renderTags(items);
   renderControls();
-  renderGrid(items);
+  renderView(items);
 }
 
 // ---------- Toasts ----------
@@ -495,7 +564,7 @@ function applySaving(sign) {
   commit();
   if (sign > 0) {
     const r = savingOrigin?.getBoundingClientRect?.();
-    const cardEl = $(`.card[data-id="${CSS.escape(savingId)}"] .act-main`);
+    const cardEl = $$(`.card[data-id="${CSS.escape(savingId)}"] .act-main`).find((c) => c.getClientRects().length);
     const rr = cardEl?.getBoundingClientRect() || r;
     if (rr) coins(rr.left + rr.width / 2, rr.top);
     if (progress(before) < 1 && progress(after) >= 1) {
@@ -518,7 +587,7 @@ $('#quick-amounts').addEventListener('click', (e) => {
 function removeItem(id) {
   const idx = state.items.findIndex((i) => i.id === id);
   const it = state.items[idx];
-  const el = $(`.card[data-id="${CSS.escape(id)}"]`);
+  const el = $$(`.card[data-id="${CSS.escape(id)}"]`).find((c) => c.getClientRects().length);
   const finish = () => {
     state.items = state.items.filter((i) => i.id !== id);
     commit();
@@ -546,10 +615,11 @@ function toggleBought(id, btn) {
   commit();
 }
 
-$('#grid').addEventListener('click', (e) => {
+function onCardAction(e) {
   const btn = e.target.closest('[data-action]');
   if (!btn || readonly()) return;
   const id = btn.closest('.card')?.dataset.id;
+  if (!id) return;
   const actions = {
     save: () => openSave(id, btn),
     toggle: () => toggleBought(id, btn),
@@ -557,6 +627,38 @@ $('#grid').addEventListener('click', (e) => {
     delete: () => removeItem(id),
   };
   actions[btn.dataset.action]?.();
+}
+$('#grid').addEventListener('click', onCardAction);
+$('#panel-body').addEventListener('click', onCardAction);
+
+// ---------- Céu e painel ----------
+function openPanel(id) {
+  selectedId = id;
+  renderView();
+  if (selectedId) $('#wish-panel [data-panel-close]').focus({ preventScroll: true });
+}
+
+function closePanel({ restoreFocus = true } = {}) {
+  const id = selectedId;
+  if (!id) return;
+  selectedId = null;
+  renderView();
+  if (restoreFocus) $(`#sky [data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+}
+
+$('#sky').addEventListener('star:select', (e) => {
+  if (e.detail.id === selectedId) closePanel();
+  else openPanel(e.detail.id);
+});
+$('#sky').addEventListener('sky:blank', () => closePanel({ restoreFocus: false }));
+$('#wish-panel [data-panel-close]').addEventListener('click', () => closePanel());
+$('#view').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-view]');
+  if (!b || b.dataset.view === prefs.view) return;
+  prefs.view = b.dataset.view;
+  selectedId = null;
+  savePrefs(prefs);
+  render();
 });
 
 // Inclinação 3D e brilho que segue o mouse.
@@ -594,7 +696,7 @@ $('#status').addEventListener('click', (e) => {
 let qTimer;
 $('#q').addEventListener('input', (e) => {
   clearTimeout(qTimer);
-  qTimer = setTimeout(() => { view.query = e.target.value; renderGrid(listItems()); }, 120);
+  qTimer = setTimeout(() => { view.query = e.target.value; renderView(); }, 120);
 });
 $('#tags').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tag]');
@@ -617,17 +719,6 @@ $('#btn-new-list').addEventListener('click', () => openList());
 $('#btn-edit-list').addEventListener('click', () => openList(activeList().id));
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-action="new-item"]') && !readonly()) openItem();
-});
-
-// Tema
-function applyTheme() {
-  document.documentElement.dataset.theme = prefs.theme;
-}
-$('#btn-theme').addEventListener('click', () => {
-  prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
-  savePrefs(prefs);
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(applyTheme);
-  else applyTheme();
 });
 
 // Backup
@@ -744,15 +835,22 @@ document.addEventListener('keydown', (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
   if (e.key === '/' && !typing) { e.preventDefault(); $('#q').focus(); }
   else if ((e.key === 'n' || e.key === 'N') && !typing && !readonly()) { e.preventDefault(); openItem(); }
-  else if (e.key === 'Escape' && document.activeElement === $('#q')) { $('#q').value = ''; view.query = ''; $('#q').blur(); renderGrid(listItems()); }
+  else if (e.key === 'Escape' && document.activeElement === $('#q')) { $('#q').value = ''; view.query = ''; $('#q').blur(); renderView(); }
+  else if (e.key === 'Escape' && selectedId) closePanel();
 });
-addEventListener('resize', moveSegPill);
+// O tamanho dos nomes e das estrelas no céu depende da largura da tela.
+let resizeTimer;
+addEventListener('resize', () => {
+  moveSegPill();
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (skyView()) renderView(); }, 150);
+});
 // Outra aba alterou os dados.
 addEventListener('storage', (e) => {
   if (e.key === 'desejario:v1' && !readonly()) { state = loadState(); render(); }
 });
 
-applyTheme();
+document.documentElement.dataset.theme = 'dark'; // o céu é sempre noturno
 render();
 // Como artefato do Claude: carrega e passa a salvar os dados na conta da pessoa.
 initCloud((remote) => {
