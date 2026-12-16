@@ -225,6 +225,10 @@ h1.swap { animation: title-in .6s var(--ease-out); }
   background: radial-gradient(ellipse 45% 50% at 50% 50%, rgba(7, 10, 31, .7), transparent 75%);
 }
 .sky-wrap .empty h2 { margin-top: 8px; }
+/* O aviso não pode tampar as estrelas: só o botão recebe clique. */
+.sky-wrap .empty { pointer-events: none; }
+.sky-wrap .empty :is(button, a) { pointer-events: auto; }
+.star.dimmed, .cstar.dimmed { cursor: default; }
 
 /* Painel do desejo: lateral no computador, gaveta no celular */
 .wish-panel {

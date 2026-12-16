@@ -63,6 +63,14 @@ const SHOTS = process.argv[2] || null;
   await page.waitForTimeout(150);
   const lit = await page.locator('#sky .star:not(.dimmed)').count();
   check(lit === 1, `com #viagem esperava 1 estrela acesa, veio ${lit}`);
+  const dim = page.locator('#sky .star.dimmed').first();
+  if (await dim.count()) {
+    const dimAttrs = await dim.evaluate((el) => ({ t: el.getAttribute('tabindex'), d: el.getAttribute('aria-disabled') }));
+    check(dimAttrs.t === '-1' && dimAttrs.d === 'true', `estrela apagada ainda recebe foco: ${JSON.stringify(dimAttrs)}`);
+    await dim.click({ force: true });
+    await page.waitForTimeout(200);
+    check(!(await page.locator('#wish-panel').isVisible()), 'clicar numa estrela apagada abriu o painel');
+  } else fail('nenhuma estrela apagada com #viagem');
 
   // Excluir pelo painel fecha o painel.
   const viagem = page.locator('#sky .star:not(.dimmed)').first();
@@ -130,6 +138,8 @@ const SHOTS = process.argv[2] || null;
   await page.locator('#btn-share').click();
   await page.waitForTimeout(200);
   const shareUrl = await page.inputValue('#share-url');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
   const ro = await ctx.newPage();
   watch(ro);
   await ro.goto(shareUrl);
@@ -138,6 +148,24 @@ const SHOTS = process.argv[2] || null;
   await ro.waitForTimeout(250);
   check(await ro.locator('#wish-panel').isVisible(), 'painel não abriu na lista compartilhada');
   check(!(await ro.locator('#wish-panel .card-actions').isVisible().catch(() => false)), 'ações visíveis na lista compartilhada');
+
+  // Todos conquistados: o aviso aparece, mas as estrelas da constelação seguem clicáveis.
+  for (let k = 0; k < 10 && await page.locator('#sky .star').count(); k++) {
+    await page.locator('#sky .star').first().click();
+    await page.waitForTimeout(200);
+    await page.locator('#wish-panel [data-action="toggle"]').click();
+    await page.waitForTimeout(300);
+    if (await page.locator('#wish-panel').isVisible()) await page.locator('#wish-panel [data-panel-close]').click();
+    await page.waitForTimeout(150);
+  }
+  check(await page.locator('#sky .star').count() === 0, 'ainda há desejos não conquistados');
+  check(await page.locator('#empty').isVisible(), '#empty não apareceu com tudo conquistado');
+  const nC = await page.locator('#sky .cstar').count();
+  check(nC === 3, `esperava 3 .cstar com tudo conquistado, veio ${nC}`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/sky-desktop-done.png` });
+  await page.locator('#sky .cstar').first().click({ timeout: 3000 }).catch(() => fail('a .cstar está tampada (clique interceptado)'));
+  await page.waitForTimeout(250);
+  check(await page.locator('#wish-panel').isVisible(), 'clicar numa .cstar com tudo conquistado não abriu o painel');
   await ctx.close();
 
   // ---------- Celular ----------

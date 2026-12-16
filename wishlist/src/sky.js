@@ -80,6 +80,9 @@ function placeLabels(stars, obstacles, fs) {
   return out;
 }
 
+// Estrela apagada pelo filtro: fora do Tab, sem clique, e o leitor de tela sabe por quê.
+const focusAttrs = (s, dimmed) => `tabindex="${dimmed ? -1 : 0}" role="button" aria-label="${esc(`${s.aria || s.text}${dimmed ? ', fora do filtro' : ''}`)}"${dimmed ? ' aria-disabled="true"' : ''}`;
+
 function starMarkup(s, { boost, hitR, dimmed, selected, label, fs }) {
   const cls = ['star', s.ready && 'ready', dimmed && 'dimmed', selected && 'selected'].filter(Boolean).join(' ');
   const r = s.r;
@@ -88,7 +91,7 @@ function starMarkup(s, { boost, hitR, dimmed, selected, label, fs }) {
   const text = label
     ? `<text class="label ${s.label ? 'always' : 'hover'}" x="${n1(label.dx)}" y="${n1(label.dy)}" text-anchor="${label.anchor}" font-size="${n1(fs)}">${esc(s.text)}</text>`
     : '';
-  return `<g class="${cls}" data-id="${esc(s.id)}" data-x="${n1(s.x)}" data-y="${n1(s.y)}" transform="translate(${n1(s.x)} ${n1(s.y)})" tabindex="0" role="button" aria-label="${esc(s.aria || s.text)}" aria-pressed="${selected}" style="--hue:${s.hue.toFixed(1)};--glow:${s.glow.toFixed(2)};--boost:${boost.toFixed(2)};--d:${delay}s">`
+  return `<g class="${cls}" data-id="${esc(s.id)}" data-x="${n1(s.x)}" data-y="${n1(s.y)}" transform="translate(${n1(s.x)} ${n1(s.y)})" ${focusAttrs(s, dimmed)} aria-pressed="${selected}" style="--hue:${s.hue.toFixed(1)};--glow:${s.glow.toFixed(2)};--boost:${boost.toFixed(2)};--d:${delay}s">`
     + `<circle class="hit" r="${n1(hitR)}"/>`
     + `<circle class="ring" r="${n1(r * boost + 8)}"/>`
     + '<g class="twk">'
@@ -103,7 +106,7 @@ function starMarkup(s, { boost, hitR, dimmed, selected, label, fs }) {
 
 function cstarMarkup(s, { boost, hitR, dimmed, selected }) {
   const cls = ['cstar', dimmed && 'dimmed', selected && 'selected'].filter(Boolean).join(' ');
-  return `<g class="${cls}" data-id="${esc(s.id)}" data-x="${n1(s.x)}" data-y="${n1(s.y)}" transform="translate(${n1(s.x)} ${n1(s.y)})" tabindex="0" role="button" aria-label="${esc(s.aria || s.text)}" aria-pressed="${selected}" style="--hue:${s.hue.toFixed(1)};--boost:${boost.toFixed(2)}">`
+  return `<g class="${cls}" data-id="${esc(s.id)}" data-x="${n1(s.x)}" data-y="${n1(s.y)}" transform="translate(${n1(s.x)} ${n1(s.y)})" ${focusAttrs(s, dimmed)} aria-pressed="${selected}" style="--hue:${s.hue.toFixed(1)};--boost:${boost.toFixed(2)}">`
     + `<circle class="hit" r="${n1(hitR)}"/>`
     + `<circle class="ring" r="${n1(s.r * boost + 6)}"/>`
     + '<g class="twk">'
@@ -117,12 +120,13 @@ function bind(svg) {
   const select = (el) => svg.dispatchEvent(new CustomEvent('star:select', { detail: { id: el.dataset.id } }));
   svg.addEventListener('click', (e) => {
     const el = pick(e.target);
+    if (el?.classList.contains('dimmed')) return;
     if (el) select(el);
     else svg.dispatchEvent(new CustomEvent('sky:blank'));
   });
   svg.addEventListener('keydown', (e) => {
     const el = pick(e.target);
-    if (!el || (e.key !== 'Enter' && e.key !== ' ')) return;
+    if (!el || el.classList.contains('dimmed') || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     select(el);
   });
