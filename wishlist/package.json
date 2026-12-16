@@ -1,0 +1,1 @@
+{ "name": "wishlist", "type": "module", "private": true, "scripts": { "test": "node --test tests/*.test.js", "start": "python3 -m http.server 8080" } }
