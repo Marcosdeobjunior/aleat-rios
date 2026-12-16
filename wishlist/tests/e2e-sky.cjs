@@ -154,7 +154,7 @@ const SHOTS = process.argv[2] || null;
     await page.locator('#sky .star').first().click();
     await page.waitForTimeout(200);
     await page.locator('#wish-panel [data-action="toggle"]').click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(1300);
     if (await page.locator('#wish-panel').isVisible()) await page.locator('#wish-panel [data-panel-close]').click();
     await page.waitForTimeout(150);
   }
@@ -167,6 +167,61 @@ const SHOTS = process.argv[2] || null;
   await page.waitForTimeout(250);
   check(await page.locator('#wish-panel').isVisible(), 'clicar numa .cstar com tudo conquistado não abriu o painel');
   await ctx.close();
+
+  // ---------- Estrela cadente ao conquistar ----------
+  const sctx = await browser.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 1 });
+  const sp = await sctx.newPage();
+  sp.setDefaultTimeout(5000);
+  watch(sp);
+  await sp.goto(URL);
+  await sp.waitForSelector('#sky .star');
+  check(await sp.locator('#sky .cstar').count() === 1, 'cadente: esperava 1 .cstar no início');
+  await sp.locator('#sky .star').first().click();
+  await sp.waitForTimeout(250);
+  await sp.locator('#wish-panel [data-action="toggle"]').click();
+  await sp.waitForTimeout(350);
+  check(await sp.locator('#sky .shoot').count() === 1, 'cadente: .shoot não apareceu durante a animação');
+  check(await sp.locator('#sky .cstar').count() === 1, 'cadente: a constelação mudou antes do fim da animação');
+  if (SHOTS) await sp.screenshot({ path: `${SHOTS}/sky-shooting.png` });
+  await sp.waitForTimeout(1000);
+  check(await sp.locator('#sky .shoot').count() === 0, 'cadente: .shoot não foi removido');
+  check(await sp.locator('#sky .cstar').count() === 2, 'cadente: a constelação não passou de 1 para 2 estrelas');
+  check(await sp.locator('#sky .star').count() === 2, 'cadente: esperava 2 .star depois de conquistar');
+  await sctx.close();
+
+  // ---------- Movimento reduzido ----------
+  const rctx = await browser.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  const rp = await rctx.newPage();
+  rp.setDefaultTimeout(5000);
+  watch(rp);
+  await rp.goto(URL);
+  await rp.waitForSelector('#sky .star');
+  await rp.waitForTimeout(300);
+  const motion = await rp.evaluate(() => {
+    const sel = ['.star', '.star .twk', '.star .halo', '.bg-star', '.bg-layer'];
+    const out = {};
+    for (const q of sel) {
+      const els = [...document.querySelectorAll(`#sky ${q}`)];
+      out[q] = {
+        n: els.length,
+        running: els.reduce((a, el) => a + el.getAnimations({ subtree: true }).length, 0),
+        named: els.filter((el) => getComputedStyle(el).animationName !== 'none').length,
+      };
+    }
+    return out;
+  });
+  for (const [q, v] of Object.entries(motion)) {
+    check(v.n > 0, `reduzido: nenhum ${q}`);
+    check(v.running === 0, `reduzido: ${q} tem ${v.running} animações rodando`);
+    check(v.named === 0, `reduzido: ${q} com animationName diferente de none`);
+  }
+  await rp.locator('#sky .star').first().click();
+  await rp.waitForTimeout(200);
+  await rp.locator('#wish-panel [data-action="toggle"]').click();
+  await rp.waitForTimeout(200);
+  check(await rp.locator('#sky .shoot').count() === 0, 'reduzido: apareceu estrela cadente');
+  check(await rp.locator('#sky .cstar').count() === 2, 'reduzido: conquistar não atualizou a constelação na hora');
+  await rctx.close();
 
   // ---------- Celular ----------
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });

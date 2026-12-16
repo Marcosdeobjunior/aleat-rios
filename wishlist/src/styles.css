@@ -177,6 +177,8 @@ h1.swap { animation: title-in .6s var(--ease-out); }
 
 .bg-star { fill: #fff3e2; opacity: var(--o); animation: bg-twinkle 5s ease-in-out infinite alternate; }
 .bg-star.cool { fill: #d4dcff; }
+.bg-layer { animation: sky-drift 120s ease-in-out infinite alternate; }
+@keyframes sky-drift { to { transform: translate(-26px, -12px); } }
 @keyframes bg-twinkle { to { opacity: calc(var(--o) * .2); } }
 
 .star, .cstar { cursor: pointer; outline: none; }
@@ -543,7 +545,7 @@ kbd { font: 600 11px var(--font-body); padding: 2px 7px; border-radius: 6px; bor
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .aurora span { animation: none; }
-  .bg-star, .star .twk, .star .halo, .star.ready .halo { animation: none !important; }
+  .bg-layer, .bg-star, .star .twk, .star .halo, .star.ready .halo { animation: none !important; }
 }
 
 @media print {

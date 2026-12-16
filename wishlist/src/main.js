@@ -7,7 +7,7 @@ import {
 import { loadState, saveState, loadPrefs, savePrefs, download, initCloud, claudeUse } from './storage.js';
 import { confetti, countTo, coins } from './fx.js';
 import { layoutStars, layoutConstellation, labelText } from './skyLayout.js';
-import { renderSky } from './sky.js';
+import { renderSky, shootingStar } from './sky.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -602,17 +602,45 @@ function removeItem(id) {
   } else finish();
 }
 
+let flying = false;
+
+/** Ponto do viewBox do céu → coordenadas da tela. */
+function skyToScreen(p) {
+  const svg = $('#sky');
+  const pt = svg.createSVGPoint();
+  pt.x = p.x;
+  pt.y = p.y;
+  const m = pt.matrixTransform(svg.getScreenCTM());
+  return { x: m.x, y: m.y };
+}
+
 function toggleBought(id, btn) {
+  if (flying) return;
   const it = state.items.find((i) => i.id === id);
   const now = it.status !== 'bought';
   state.items = state.items.map((i) => (i.id === id ? markBought(i, now) : i));
-  if (now) {
-    justBought = id;
+  const finish = (burst) => {
+    if (now) {
+      justBought = id;
+      if (burst) confetti(burst.x, burst.y);
+      toast(`Conquistado: “${it.name}” 🏆`, { action: 'Desfazer', onAction: () => toggleBought(id, btn) });
+    }
+    flying = false;
+    commit();
+  };
+  const fromEl = now && skyView() ? $(`#sky .star[data-id="${CSS.escape(id)}"]`) : null;
+  const dest = fromEl && layoutConstellation(listItems()).find((s) => s.id === id);
+  if (!dest) {
     const r = btn.getBoundingClientRect();
-    confetti(r.left + r.width / 2, r.top + r.height / 2);
-    toast(`Conquistado: “${it.name}” 🏆`, { action: 'Desfazer', onAction: () => toggleBought(id, btn) });
+    finish(now ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
+    return;
   }
-  commit();
+  flying = true;
+  // O painel fecha para não tampar o voo da estrela até a constelação.
+  selectedId = null;
+  $('#wish-panel').hidden = true;
+  const from = { x: +fromEl.dataset.x, y: +fromEl.dataset.y };
+  shootingStar($('#sky'), from, dest).then(() => finish(skyToScreen(dest)));
 }
 
 function onCardAction(e) {

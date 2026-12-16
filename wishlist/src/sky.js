@@ -180,3 +180,33 @@ export function renderSky(svg, { stars, constellation, dimmedIds = new Set(), se
     { boost, hitR: hitR(s.r), dimmed: dimmedIds.has(s.id), selected: s.id === selectedId, label: labels.get(s.id), fs },
   )).join('');
 }
+
+const SHOOT_MS = 900;
+const SHOOT_EASE = 'cubic-bezier(.22,1,.36,1)';
+const TRAIL = 110;
+
+/**
+ * Estrela cadente: um traço com rastro vai de `from` até `to` (unidades do viewBox) em 900 ms.
+ * Com movimento reduzido, resolve na hora sem desenhar nada.
+ */
+export function shootingStar(svg, from, to) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  const ns = 'http://www.w3.org/2000/svg';
+  const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+  const len = Math.min(TRAIL, Math.max(40, Math.hypot(to.x - from.x, to.y - from.y) * 0.5));
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('class', 'shoot');
+  g.setAttribute('aria-hidden', 'true');
+  g.style.pointerEvents = 'none';
+  g.innerHTML = `<defs><linearGradient id="shoot-grad" gradientUnits="userSpaceOnUse" x1="${-len}" y1="0" x2="0" y2="0">`
+    + '<stop offset="0" stop-color="#ffd9a0" stop-opacity="0"/><stop offset="1" stop-color="#fff6e4" stop-opacity=".95"/></linearGradient></defs>'
+    + `<path d="M${-len} 0L0 -1.8V1.8Z" fill="url(#shoot-grad)"/>`
+    + '<circle r="9" fill="#ffd9a0" opacity=".35" style="filter:blur(4px)"/><circle r="3.2" fill="#fffaf0"/>';
+  svg.appendChild(g);
+  const pose = (p) => `translate(${p.x}px, ${p.y}px) rotate(${angle}deg)`;
+  const anim = g.animate(
+    [{ transform: pose(from), opacity: 1 }, { transform: pose(to), opacity: 1, offset: 0.8 }, { transform: pose(to), opacity: 0 }],
+    { duration: SHOOT_MS, easing: SHOOT_EASE, fill: 'forwards' },
+  );
+  return anim.finished.catch(() => {}).then(() => g.remove());
+}
