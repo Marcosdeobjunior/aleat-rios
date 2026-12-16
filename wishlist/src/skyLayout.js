@@ -8,8 +8,18 @@ const SPREAD = { x: 440, y: 270 };
 const MARGIN = 24; // distância mínima das estrelas à borda do quadro
 const GAP = 14; // folga entre estrelas vizinhas
 const BOX_PAD = 16; // folga em volta da constelação
+const CAPTION_ROOM = 44; // espaço abaixo da constelação para a legenda "Realizados" (letra maior no celular)
 const MAX_ROUNDS = 60;
 const MAX_LABELS = 6;
+
+// Constelação: até 6 estrelas numa fileira solta; depois, fileiras em zigue-zague que crescem para baixo.
+const C_PAD = 16; // folga entre a borda da caixa e as estrelas
+const C_RIGHT = SKY.CONST_BOX.x + SKY.CONST_BOX.w; // a caixa fica presa no canto de cima, à direita
+const C_COL = 44; // distância entre colunas: halos (2 × 8) quase sem se tocar, com folga para a tremida
+const C_ROW = 46; // distância entre fileiras
+const C_ARC = 8; // curvatura suave de cada fileira
+const C_JIT = 3; // tremida estável, para não parecer uma grade
+const C_ONE_ROW = 6;
 const LABEL_MAX = 22;
 
 // Faixa de distância normalizada ao centro, por prioridade.
@@ -35,10 +45,10 @@ export function starSize(price) {
   return 4 + 12 * clamp((Math.log10(Math.max(price, 10)) - 1) / 3, 0, 1);
 }
 
-/** Corta o nome em 22 caracteres, com "…" no fim quando passa disso. */
+/** Corta o nome em 22 caracteres (contando emoji como um só), com "…" no fim quando passa disso. */
 export function labelText(name) {
-  const s = String(name);
-  return s.length > LABEL_MAX ? `${s.slice(0, LABEL_MAX - 1)}…` : s;
+  const chars = [...String(name)];
+  return chars.length > LABEL_MAX ? `${chars.slice(0, LABEL_MAX - 1).join('').trimEnd()}…` : chars.join('');
 }
 
 function baseStar(item) {
@@ -53,15 +63,32 @@ function baseStar(item) {
   };
 }
 
-function inflatedBox(r) {
-  const { x, y, w, h } = SKY.CONST_BOX;
+function constGrid(n) {
+  if (n <= C_ONE_ROW) return { cols: Math.max(n, 1), rows: 1 };
+  // Mais ou menos quadrada; com muitas, alarga em vez de passar da borda de baixo (no máximo 12 fileiras).
+  const cols = Math.min(24, Math.max(C_ONE_ROW, Math.ceil(Math.sqrt(n * 1.4)), Math.ceil(n / 12)));
+  return { cols, rows: Math.ceil(n / cols) };
+}
+
+/** Caixa ocupada pela constelação com `n` estrelas (cresce com n; nunca menor que CONST_BOX). */
+export function constBox(n) {
+  const base = SKY.CONST_BOX;
+  if (n <= C_ONE_ROW) return { ...base };
+  const { cols, rows } = constGrid(n);
+  const w = Math.max(base.w, 2 * C_PAD + (cols - 1) * C_COL + 2 * C_JIT);
+  const h = Math.max(base.h, 2 * C_PAD + (rows - 1) * C_ROW + C_ARC + 2 * C_JIT);
+  return { x: C_RIGHT - w, y: base.y, w, h };
+}
+
+function inflatedBox(r, box) {
+  const { x, y, w, h } = box;
   const p = BOX_PAD + r;
-  return { x0: x - p, y0: y - p, x1: x + w + p, y1: y + h + p };
+  return { x0: x - p, y0: y - p, x1: x + w + p, y1: y + h + p + CAPTION_ROOM };
 }
 
 /** Empurra a estrela para fora da constelação pelo lado mais próximo que ainda caiba no quadro. */
-function pushOutOfBox(s) {
-  const b = inflatedBox(s.r);
+function pushOutOfBox(s, box) {
+  const b = inflatedBox(s.r, box);
   if (s.x <= b.x0 || s.x >= b.x1 || s.y <= b.y0 || s.y >= b.y1) return false;
   const opts = [
     { d: s.x - b.x0, set: () => { s.x = b.x0; } },
@@ -79,7 +106,7 @@ function clampToFrame(s) {
 }
 
 /** Afasta estrelas sobrepostas, prende ao quadro e tira do caminho da constelação. */
-function relax(stars) {
+function relax(stars, box) {
   for (let round = 0; round < MAX_ROUNDS; round++) {
     let moved = false;
     for (let i = 0; i < stars.length; i++) {
@@ -108,7 +135,7 @@ function relax(stars) {
     for (const s of stars) {
       const { x, y } = s;
       clampToFrame(s);
-      if (pushOutOfBox(s)) clampToFrame(s);
+      if (pushOutOfBox(s, box)) clampToFrame(s);
       if (s.x !== x || s.y !== y) moved = true;
     }
     if (!moved) break;
@@ -128,7 +155,7 @@ export function layoutStars(items) {
       y: CENTER.y + d * SPREAD.y * Math.sin(ang),
     };
   });
-  relax(stars);
+  relax(stars, constBox(items.length - wanted.length));
 
   const top = [...wanted]
     .sort((a, b) => b.priority - a.priority || b.createdAt - a.createdAt)
@@ -139,24 +166,36 @@ export function layoutStars(items) {
   return stars;
 }
 
-/** Estrelas dos desejos conquistados, em ordem de compra, dentro de CONST_BOX. */
+/**
+ * Estrelas dos desejos conquistados, em ordem de compra, dentro de constBox(n).
+ * Poucas: uma fileira com alturas soltas. Muitas: fileiras em zigue-zague (a linha não se cruza),
+ * cada uma num arco suave, com espaço mínimo entre vizinhas.
+ */
 export function layoutConstellation(items) {
   const bought = items
     .filter((i) => i.status === 'bought')
     .sort((a, b) => (a.boughtAt ?? 0) - (b.boughtAt ?? 0));
-  const { x, y, w, h } = SKY.CONST_BOX;
-  const pad = 16;
   const n = bought.length;
+  const box = constBox(n);
+  const { cols } = constGrid(n);
+  const innerW = box.w - 2 * C_PAD;
   return bought.map((item, k) => {
-    const t = n > 1 ? k / (n - 1) : 0.5;
     const star = baseStar(item);
-    return {
-      ...star,
-      r: Math.min(star.r, 8),
-      x: x + pad + t * (w - 2 * pad),
-      y: y + pad + hash01(item.id, 4) * (h - 2 * pad),
-      glow: 1,
-      ready: true,
-    };
+    let x;
+    let y;
+    if (n <= C_ONE_ROW) {
+      const t = n > 1 ? k / (n - 1) : 0.5;
+      x = box.x + C_PAD + t * innerW;
+      y = box.y + C_PAD + hash01(item.id, 4) * (box.h - 2 * C_PAD);
+    } else {
+      const row = Math.floor(k / cols);
+      const pos = k % cols;
+      const col = row % 2 ? cols - 1 - pos : pos;
+      const t = col / (cols - 1);
+      x = box.x + C_PAD + C_JIT + col * C_COL + C_JIT * (2 * hash01(item.id, 5) - 1);
+      y = box.y + C_PAD + C_JIT + row * C_ROW + C_ARC * (1 - Math.sin(Math.PI * t))
+        + C_JIT * (2 * hash01(item.id, 4) - 1);
+    }
+    return { ...star, r: Math.min(star.r, 8), x, y, glow: 1, ready: true };
   });
 }

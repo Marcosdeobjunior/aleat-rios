@@ -6,7 +6,7 @@ import {
 } from './model.js';
 import { loadState, saveState, loadPrefs, savePrefs, download, initCloud, claudeUse } from './storage.js';
 import { confetti, countTo, coins } from './fx.js';
-import { layoutStars, layoutConstellation, labelText } from './skyLayout.js';
+import { layoutStars, layoutConstellation, labelText, hash01 } from './skyLayout.js';
 import { renderSky, shootingStar } from './sky.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -25,10 +25,22 @@ let selectedId = null; // estrela aberta no painel
 prefs.view = prefs.view === 'list' ? 'list' : 'sky';
 const skyView = () => prefs.view === 'sky';
 
+/**
+ * Abre um link compartilhado com ids estáveis (posição na lista + nome), para as estrelas
+ * ficarem no mesmo lugar a cada visita. decodeShare gera ids novos toda vez.
+ */
+function openShare(code) {
+  const { list, items } = decodeShare(code);
+  return {
+    list,
+    items: items.map((it, k) => ({ ...it, id: `share_${k}_${Math.floor(hash01(it.name, k) * 2 ** 32).toString(36)}` })),
+  };
+}
+
 const shareMatch = location.hash.match(/^#share=([\w-]+)/);
 if (shareMatch) {
   try {
-    shared = decodeShare(shareMatch[1]);
+    shared = openShare(shareMatch[1]);
   } catch {
     history.replaceState(null, '', location.pathname);
   }
@@ -182,7 +194,8 @@ function renderGrid(visible) {
   }
 }
 
-const ariaFor = (it) => `${it.name || 'Sem nome'}, ${it.price ? formatBRL(it.price) : 'sem preço'}, ${Math.round(progress(it) * 100)}% guardado${it.status === 'bought' ? ', conquistado' : ''}`;
+// Na lista compartilhada não vão as economias: sem o "% guardado", que sairia sempre 0%.
+const ariaFor = (it) => `${it.name || 'Sem nome'}, ${it.price ? formatBRL(it.price) : 'sem preço'}${readonly() ? '' : `, ${Math.round(progress(it) * 100)}% guardado`}${it.status === 'bought' ? ', conquistado' : ''}`;
 
 function renderSkyView(items, visible) {
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -793,7 +806,7 @@ async function importText(text) {
   const code = t.match(/#share=([\w-]+)/)?.[1] || (/^[\w-]{16,}$/.test(t) ? t : null);
   if (code) {
     try {
-      shared = decodeShare(code);
+      shared = openShare(code);
       closeDialog($('#dlg-import'));
       seen.clear();
       render();
@@ -873,11 +886,18 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' && selectedId) closePanel();
 });
 // O tamanho dos nomes e das estrelas no céu depende da largura da tela.
+// Só a largura muda a escala: no celular, a barra de endereço que aparece e some mexe só na altura
+// e não deve redesenhar o céu (perderia o foco e reiniciaria o cintilar).
 let resizeTimer;
+let lastWidth = innerWidth;
 addEventListener('resize', () => {
   moveSegPill();
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (skyView()) renderView(); }, 150);
+  resizeTimer = setTimeout(() => {
+    if (innerWidth === lastWidth) return;
+    lastWidth = innerWidth;
+    if (skyView()) renderView();
+  }, 150);
 });
 // Outra aba alterou os dados.
 addEventListener('storage', (e) => {

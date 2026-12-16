@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createItem } from '../src/model.js';
-import { SKY, hash01, starSize, layoutStars, layoutConstellation, labelText } from '../src/skyLayout.js';
+import { SKY, hash01, starSize, layoutStars, layoutConstellation, labelText, constBox } from '../src/skyLayout.js';
 
 const { W, H, CONST_BOX: B } = SKY;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -121,4 +121,39 @@ test('constelação: só comprados, em ordem de boughtAt, dentro de CONST_BOX', 
     assert.ok(s.x >= B.x && s.x <= B.x + B.w && s.y >= B.y && s.y <= B.y + B.h);
   }
   assert.deepEqual(layoutConstellation([]), []);
+});
+
+test('rótulo: corta por caractere, sem surrogate solto nem espaço antes do "…"', () => {
+  const comEmoji = labelText(`${'a'.repeat(20)}🎉🎉🎉`);
+  assert.equal(comEmoji, `${'a'.repeat(20)}🎉…`);
+  assert.equal([...comEmoji].length, 22);
+  assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(comEmoji), 'surrogate solto');
+  assert.equal(labelText(`${'a'.repeat(20)} bcdef`), `${'a'.repeat(20)}…`);
+  assert.equal(labelText(`${'🎁'.repeat(22)}`), '🎁'.repeat(22));
+});
+
+test('constelação com 30 conquistados: espaçada, dentro do quadro e longe das estrelas', () => {
+  const GAP = 14;
+  const items = [
+    ...muitos(30, (k) => ({ id: `c${k}`, status: 'bought', boughtAt: 5000 + k })),
+    ...muitos(40, (k) => ({ id: `w${k}` })),
+  ];
+  const c = layoutConstellation(items);
+  assert.equal(c.length, 30);
+  const box = constBox(30);
+  for (let i = 0; i < c.length; i++) {
+    const a = c[i];
+    assert.ok(a.x - a.r >= 0 && a.x + a.r <= W && a.y - a.r >= 0 && a.y + a.r <= H, `${a.id} dentro do quadro`);
+    assert.ok(a.x >= box.x && a.x <= box.x + box.w && a.y >= box.y && a.y <= box.y + box.h, `${a.id} dentro da caixa`);
+    for (let j = i + 1; j < c.length; j++) {
+      const b = c[j];
+      assert.ok(dist(a, b) >= a.r + b.r + GAP, `${a.id} x ${b.id}: ${dist(a, b).toFixed(1)}`);
+    }
+  }
+  const stars = layoutStars(items);
+  for (const s of stars) {
+    for (const k of c) assert.ok(dist(s, k) >= s.r + k.r + GAP, `${s.id} encosta em ${k.id}`);
+    const dentro = s.x >= box.x && s.x <= box.x + box.w && s.y >= box.y && s.y <= box.y + box.h;
+    assert.equal(dentro, false, `${s.id} dentro da caixa da constelação`);
+  }
 });

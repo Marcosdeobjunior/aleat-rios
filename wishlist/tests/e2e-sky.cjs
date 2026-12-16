@@ -22,6 +22,49 @@ const SHOTS = process.argv[2] || null;
     });
   };
 
+  // Centro da estrela na tela (a partir de data-x/data-y) e se o ponto cai mesmo no céu.
+  const centre = (loc) => loc.evaluate((el) => {
+    el.scrollIntoView?.({ block: 'center' });
+    const svg = el.ownerSVGElement;
+    const p = new DOMPoint(+el.dataset.x, +el.dataset.y).matrixTransform(svg.getScreenCTM());
+    const hit = document.elementFromPoint(p.x, p.y);
+    return { x: p.x, y: p.y, id: el.dataset.id, inSky: !!hit && svg.contains(hit) };
+  });
+  // Clica (ou toca) no centro da estrela, como uma pessoa faria; acusa se algo tampa o ponto.
+  const hitStar = async (page, loc, { tap = false, what = 'estrela' } = {}) => {
+    const c = await centre(loc);
+    if (!c.inSky) { fail(`${what} ${c.id}: o centro está tampado`); return null; }
+    if (tap) await page.touchscreen.tap(c.x, c.y);
+    else await page.mouse.click(c.x, c.y);
+    return c;
+  };
+  const selectedId = (page) => page.evaluate(() => document.querySelector('#sky [aria-pressed="true"]')?.dataset.id ?? null);
+
+  // Dados fixos (ids estáveis): 40 desejos e 20 conquistados, para o céu sair igual em toda execução.
+  const seed = () => {
+    const list = { id: 'list_e2e', name: 'Teste', emoji: '✨', color: '#ff7a8a', createdAt: 1 };
+    const items = [];
+    for (let k = 0; k < 60; k++) {
+      const bought = k >= 40;
+      items.push({
+        id: bought ? `c${k - 40}` : `w${k}`, listId: list.id, name: `${bought ? 'Feito' : 'Desejo'} número ${k}`,
+        url: '', image: '', price: 10 * (1 + ((k * 37) % 500)), saved: (k % 7) * 5, priority: (k % 3) + 1,
+        note: '', tags: [], status: bought ? 'bought' : 'wanted', createdAt: 1000 + k, boughtAt: bought ? 5000 + k : null,
+      });
+    }
+    return JSON.stringify({ app: 'wishlist', version: 1, lists: [list], items, activeListId: list.id });
+  };
+  const seeded = async (opts) => {
+    const c = await browser.newContext({ deviceScaleFactor: 1, ...opts });
+    await c.addInitScript((data) => { localStorage.setItem('desejario:v1', data); }, seed());
+    const p = await c.newPage();
+    p.setDefaultTimeout(5000);
+    watch(p);
+    await p.goto(URL);
+    await p.waitForSelector('#sky .star');
+    return { c, p };
+  };
+
   // ---------- Computador ----------
   const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
@@ -46,7 +89,7 @@ const SHOTS = process.argv[2] || null;
     check(attrs.x && attrs.y, 'estrela sem data-x/data-y');
 
     // Clique abre o painel com o cartão.
-    await first.click();
+    await hitStar(page, first);
     await page.waitForTimeout(250);
     check(await page.locator('#wish-panel').isVisible(), 'painel não abriu no clique');
     check(await page.locator('#wish-panel .card').count() === 1, 'painel sem .card');
@@ -67,7 +110,7 @@ const SHOTS = process.argv[2] || null;
   if (await dim.count()) {
     const dimAttrs = await dim.evaluate((el) => ({ t: el.getAttribute('tabindex'), d: el.getAttribute('aria-disabled') }));
     check(dimAttrs.t === '-1' && dimAttrs.d === 'true', `estrela apagada ainda recebe foco: ${JSON.stringify(dimAttrs)}`);
-    await dim.click({ force: true });
+    await hitStar(page, dim, { what: 'estrela apagada' });
     await page.waitForTimeout(200);
     check(!(await page.locator('#wish-panel').isVisible()), 'clicar numa estrela apagada abriu o painel');
   } else fail('nenhuma estrela apagada com #viagem');
@@ -75,7 +118,7 @@ const SHOTS = process.argv[2] || null;
   // Excluir pelo painel fecha o painel.
   const viagem = page.locator('#sky .star:not(.dimmed)').first();
   if (await viagem.count()) {
-    await viagem.click();
+    await hitStar(page, viagem);
     await page.waitForTimeout(200);
     check(await page.locator('#wish-panel').isVisible(), 'painel não abriu na estrela filtrada');
     await page.locator('#wish-panel [data-action="delete"]').click();
@@ -85,7 +128,7 @@ const SHOTS = process.argv[2] || null;
   }
 
   // Estrela selecionada que some com a busca fecha o painel.
-  await page.locator('#sky .star').first().click();
+  await hitStar(page, page.locator('#sky .star').first());
   await page.waitForTimeout(200);
   await page.fill('#q', 'zzzz-nada');
   await page.waitForTimeout(400);
@@ -144,14 +187,24 @@ const SHOTS = process.argv[2] || null;
   watch(ro);
   await ro.goto(shareUrl);
   await ro.waitForSelector('#sky .star', { timeout: 5000 }).catch(() => fail('céu vazio na lista compartilhada'));
-  await ro.locator('#sky .star').first().click();
+  const roAria = await ro.locator('#sky .star').first().getAttribute('aria-label');
+  check(!/guardado/.test(roAria || ''), `lista compartilhada: aria fala em guardado: ${roAria}`);
+  const roPos = await ro.$$eval('#sky .star, #sky .cstar', (els) => els.map((e) => `${e.dataset.x},${e.dataset.y}`).join(' '));
+  await hitStar(ro, ro.locator('#sky .star').first());
   await ro.waitForTimeout(250);
   check(await ro.locator('#wish-panel').isVisible(), 'painel não abriu na lista compartilhada');
+  // Mesmo link, outra visita: as estrelas ficam no mesmo lugar.
+  const ro2 = await ctx.newPage();
+  watch(ro2);
+  await ro2.goto(shareUrl);
+  await ro2.waitForSelector('#sky .star');
+  const roPos2 = await ro2.$$eval('#sky .star, #sky .cstar', (els) => els.map((e) => `${e.dataset.x},${e.dataset.y}`).join(' '));
+  check(roPos === roPos2, `lista compartilhada: posições mudaram entre visitas (${roPos} / ${roPos2})`);
   check(!(await ro.locator('#wish-panel .card-actions').isVisible().catch(() => false)), 'ações visíveis na lista compartilhada');
 
   // Todos conquistados: o aviso aparece, mas as estrelas da constelação seguem clicáveis.
   for (let k = 0; k < 10 && await page.locator('#sky .star').count(); k++) {
-    await page.locator('#sky .star').first().click();
+    await hitStar(page, page.locator('#sky .star').first());
     await page.waitForTimeout(200);
     await page.locator('#wish-panel [data-action="toggle"]').click();
     await page.waitForSelector('#sky .shoot', { state: 'detached' }).catch(() => {});
@@ -164,7 +217,7 @@ const SHOTS = process.argv[2] || null;
   const nC = await page.locator('#sky .cstar').count();
   check(nC === 3, `esperava 3 .cstar com tudo conquistado, veio ${nC}`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/sky-desktop-done.png` });
-  await page.locator('#sky .cstar').first().click({ timeout: 3000 }).catch(() => fail('a .cstar está tampada (clique interceptado)'));
+  await hitStar(page, page.locator('#sky .cstar').first(), { what: '.cstar com tudo conquistado' });
   await page.waitForTimeout(250);
   check(await page.locator('#wish-panel').isVisible(), 'clicar numa .cstar com tudo conquistado não abriu o painel');
   await ctx.close();
@@ -177,7 +230,7 @@ const SHOTS = process.argv[2] || null;
   await sp.goto(URL);
   await sp.waitForSelector('#sky .star');
   check(await sp.locator('#sky .cstar').count() === 1, 'cadente: esperava 1 .cstar no início');
-  await sp.locator('#sky .star').first().click();
+  await hitStar(sp, sp.locator('#sky .star').first());
   await sp.waitForTimeout(250);
   await sp.locator('#wish-panel [data-action="toggle"]').click();
   await sp.waitForSelector('#sky .shoot').catch(() => fail('cadente: .shoot não apareceu durante a animação'));
@@ -196,7 +249,7 @@ const SHOTS = process.argv[2] || null;
   check(await sp.locator('#sky .star').count() === 2, 'cadente: esperava 2 .star depois de conquistar');
 
   // Duplo clique durante o voo: a constelação cresce exatamente uma estrela.
-  await sp.locator('#sky .star').first().click();
+  await hitStar(sp, sp.locator('#sky .star').first());
   await sp.waitForTimeout(250);
   await sp.locator('#wish-panel [data-action="toggle"]').dblclick().catch(() => {});
   await sp.waitForSelector('#sky .shoot', { state: 'detached' });
@@ -236,7 +289,7 @@ const SHOTS = process.argv[2] || null;
     check(v.running === 0, `reduzido: ${q} tem ${v.running} animações rodando`);
     check(v.named === 0, `reduzido: ${q} com animationName diferente de none`);
   }
-  await rp.locator('#sky .star').first().click();
+  await hitStar(rp, rp.locator('#sky .star').first());
   await rp.waitForTimeout(200);
   await rp.locator('#wish-panel [data-action="toggle"]').click();
   await rp.waitForFunction(() => document.querySelectorAll('#sky .cstar').length === 2);
@@ -253,11 +306,73 @@ const SHOTS = process.argv[2] || null;
   const hiddenAlways = await m.evaluate(() => [...document.querySelectorAll('#sky .label.always')].every((t) => getComputedStyle(t).display === 'none' || getComputedStyle(t).opacity === '0'));
   check(hiddenAlways, 'celular: rótulos .always aparecem abaixo de 700px');
   if (SHOTS) await m.screenshot({ path: `${SHOTS}/sky-mobile.png`, fullPage: true });
-  await m.locator('#sky .star').first().tap();
+  await hitStar(m, m.locator('#sky .star').first(), { tap: true });
   await m.waitForTimeout(500);
   check(await m.locator('#wish-panel').isVisible(), 'celular: gaveta não abriu');
   if (SHOTS) await m.screenshot({ path: `${SHOTS}/sky-mobile-panel.png` });
   await mctx.close();
+
+  // ---------- Toque no centro abre a própria estrela (celular, 40 desejos + 20 conquistados) ----------
+  {
+    const { c, p } = await seeded({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    check(await p.locator('#sky .star').count() === 40 && await p.locator('#sky .cstar').count() === 20, 'semeado: esperava 40 .star e 20 .cstar');
+    const all = p.locator('#sky .star, #sky .cstar');
+    const total = await all.count();
+    const wrong = [];
+    let tried = 0;
+    for (let k = 0; k < total; k++) {
+      const res = await hitStar(p, all.nth(k), { tap: true, what: 'semeado' });
+      if (!res) continue;
+      tried++;
+      await p.waitForFunction((id) => document.querySelector('#sky [aria-pressed="true"]')?.dataset.id === id, res.id, { timeout: 1500 }).catch(() => {});
+      const got = await selectedId(p);
+      if (got !== res.id) wrong.push(`${res.id}→${got}`);
+      else check(await p.locator('#wish-panel').isVisible(), `semeado: painel não abriu para ${res.id}`);
+      await p.keyboard.press('Escape');
+      await p.waitForFunction(() => !document.querySelector('#sky [aria-pressed="true"]'), null, { timeout: 1500 }).catch(() => {});
+    }
+    check(tried >= 50, `semeado: só ${tried} de ${total} estrelas puderam ser tocadas`);
+    check(wrong.length === 0, `semeado: toque no centro abriu outra estrela em ${wrong.length}/${tried}: ${wrong.join(', ')}`);
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/sky-mobile-seeded.png`, fullPage: true });
+    // Barra de endereço do celular: mudar só a altura não redesenha o céu; mudar a largura, sim.
+    await p.evaluate(() => { document.querySelector('#sky .star').dataset.mark = '1'; });
+    await p.setViewportSize({ width: 390, height: 760 });
+    await p.waitForTimeout(400);
+    check(await p.locator('#sky .star[data-mark]').count() === 1, 'resize: mudar só a altura redesenhou o céu');
+    await p.setViewportSize({ width: 420, height: 760 });
+    await p.waitForTimeout(400);
+    check(await p.locator('#sky .star[data-mark]').count() === 0, 'resize: mudar a largura não redesenhou o céu');
+    await c.close();
+  }
+
+  // ---------- Nome sempre visível abre a sua estrela e não fecha o painel (computador) ----------
+  {
+    const { c, p } = await seeded({ viewport: { width: 1300, height: 900 } });
+    const labeled = await p.$$eval('#sky .star', (els) => els.filter((e) => e.querySelector('.label.always')).map((e) => e.dataset.id));
+    check(labeled.length === 6, `nomes: esperava 6 estrelas com nome sempre visível, veio ${labeled.length}`);
+    const plain = p.locator('#sky .star:not(:has(.label.always))').first();
+    const opened = await hitStar(p, plain);
+    await p.waitForTimeout(200);
+    check(opened && await selectedId(p) === opened.id, 'nomes: clique no centro não abriu a estrela');
+    let clicked = 0;
+    for (const id of labeled) {
+      const box = await p.evaluate((sid) => {
+        const t = document.querySelector(`#sky .star[data-id="${sid}"] .label.always`);
+        const r = t.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        return { x, y, onLabel: document.elementFromPoint(x, y) === t };
+      }, id);
+      if (!box.onLabel) continue;
+      await p.mouse.click(box.x, box.y);
+      await p.waitForTimeout(200);
+      clicked++;
+      check(await p.locator('#wish-panel').isVisible(), `nomes: clicar no nome de ${id} fechou o painel`);
+      check(await selectedId(p) === id, `nomes: clicar no nome de ${id} selecionou ${await selectedId(p)}`);
+    }
+    check(clicked >= 3, `nomes: só ${clicked} nomes puderam ser clicados`);
+    await c.close();
+  }
 
   await browser.close();
   console.log(JSON.stringify({ ok: errs.length === 0, errs }, null, 1));

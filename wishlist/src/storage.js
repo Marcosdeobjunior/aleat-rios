@@ -28,7 +28,6 @@ export function saveState(state) {
 
 export function loadPrefs() {
   const fallback = {
-    theme: window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark',
     sort: 'recent',
     status: 'all',
   };

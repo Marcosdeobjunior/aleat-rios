@@ -1,5 +1,5 @@
 // Desenho do céu de desejos em SVG e a interação com as estrelas.
-import { SKY, hash01 } from './skyLayout.js';
+import { SKY, hash01, constBox } from './skyLayout.js';
 
 const BG_COUNT = 120; // estrelas de fundo dentro do quadro
 const BG_EDGE = 60; // e mais algumas fora dele, para telas mais largas que o quadro
@@ -91,7 +91,7 @@ function starMarkup(s, { boost, hitR, dimmed, selected, label, fs }) {
   const text = label
     ? `<text class="label ${s.label ? 'always' : 'hover'}" x="${n1(label.dx)}" y="${n1(label.dy)}" text-anchor="${label.anchor}" font-size="${n1(fs)}">${esc(s.text)}</text>`
     : '';
-  return `<g class="${cls}" data-id="${esc(s.id)}" data-x="${n1(s.x)}" data-y="${n1(s.y)}" transform="translate(${n1(s.x)} ${n1(s.y)})" ${focusAttrs(s, dimmed)} aria-pressed="${selected}" style="--hue:${s.hue.toFixed(1)};--glow:${s.glow.toFixed(2)};--boost:${boost.toFixed(2)};--d:${delay}s">`
+  return `<g class="${cls}" data-id="${esc(s.id)}" data-x="${n1(s.x)}" data-y="${n1(s.y)}" data-hit="${n1(hitR)}" transform="translate(${n1(s.x)} ${n1(s.y)})" ${focusAttrs(s, dimmed)} aria-pressed="${selected}" style="--hue:${s.hue.toFixed(1)};--glow:${s.glow.toFixed(2)};--boost:${boost.toFixed(2)};--d:${delay}s">`
     + `<circle class="hit" r="${n1(hitR)}"/>`
     + `<circle class="ring" r="${n1(r * boost + 8)}"/>`
     + '<g class="twk">'
@@ -106,7 +106,7 @@ function starMarkup(s, { boost, hitR, dimmed, selected, label, fs }) {
 
 function cstarMarkup(s, { boost, hitR, dimmed, selected }) {
   const cls = ['cstar', dimmed && 'dimmed', selected && 'selected'].filter(Boolean).join(' ');
-  return `<g class="${cls}" data-id="${esc(s.id)}" data-x="${n1(s.x)}" data-y="${n1(s.y)}" transform="translate(${n1(s.x)} ${n1(s.y)})" ${focusAttrs(s, dimmed)} aria-pressed="${selected}" style="--hue:${s.hue.toFixed(1)};--boost:${boost.toFixed(2)}">`
+  return `<g class="${cls}" data-id="${esc(s.id)}" data-x="${n1(s.x)}" data-y="${n1(s.y)}" data-hit="${n1(hitR)}" transform="translate(${n1(s.x)} ${n1(s.y)})" ${focusAttrs(s, dimmed)} aria-pressed="${selected}" style="--hue:${s.hue.toFixed(1)};--boost:${boost.toFixed(2)}">`
     + `<circle class="hit" r="${n1(hitR)}"/>`
     + `<circle class="ring" r="${n1(s.r * boost + 6)}"/>`
     + '<g class="twk">'
@@ -115,11 +115,36 @@ function cstarMarkup(s, { boost, hitR, dimmed, selected }) {
     + '</g></g>';
 }
 
+/** Ponto da tela em unidades do viewBox. */
+function toView(svg, clientX, clientY) {
+  const m = svg.getScreenCTM();
+  if (!m) return null;
+  const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+  return { x: p.x, y: p.y };
+}
+
+/**
+ * Estrela sob o toque: a acesa de centro mais próximo, entre as que têm o ponto dentro da área de toque.
+ * As áreas se sobrepõem em telas pequenas; decidir pela distância evita abrir a vizinha.
+ */
+function nearestStar(svg, pt) {
+  let best = null;
+  let bestD = Infinity;
+  for (const el of svg.querySelectorAll('.star:not(.dimmed), .cstar:not(.dimmed)')) {
+    const d = Math.hypot(pt.x - +el.dataset.x, pt.y - +el.dataset.y);
+    if (d <= +el.dataset.hit && d < bestD) { best = el; bestD = d; }
+  }
+  return best;
+}
+
 function bind(svg) {
   const pick = (target) => target.closest?.('.star, .cstar');
   const select = (el) => svg.dispatchEvent(new CustomEvent('star:select', { detail: { id: el.dataset.id } }));
   svg.addEventListener('click', (e) => {
-    const el = pick(e.target);
+    // Nome sempre visível: é da sua estrela. Fora dele, vale a estrela de centro mais próximo.
+    const label = e.target.closest?.('.label.always');
+    const pt = toView(svg, e.clientX, e.clientY);
+    const el = label ? pick(label) : (pt && nearestStar(svg, pt)) || pick(e.target);
     if (el?.classList.contains('dimmed')) return;
     if (el) select(el);
     else svg.dispatchEvent(new CustomEvent('sky:blank'));
@@ -147,7 +172,7 @@ export function renderSky(svg, { stars, constellation, dimmedIds = new Set(), se
   const hitR = (r) => Math.max(r * boost + 6, 15 / k);
 
   // Constelação: linhas na ordem da conquista, legenda discreta.
-  const { x, y, w, h } = SKY.CONST_BOX;
+  const { x, y, w, h } = constBox(constellation.length);
   let cHTML = '';
   if (constellation.length) {
     const pts = constellation.map((s) => `${n1(s.x)},${n1(s.y)}`).join(' ');

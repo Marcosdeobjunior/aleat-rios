@@ -208,6 +208,7 @@ h1.swap { animation: title-in .6s var(--ease-out); }
   transition: opacity .2s;
 }
 .label.hover { opacity: 0; }
+.label.always { pointer-events: auto; cursor: pointer; } /* o nome visível também abre a estrela */
 .star:hover .label.hover, .star:focus-visible .label.hover, .star.selected .label { opacity: 1; }
 .star.selected .label { fill: #ffd9e0; }
 
