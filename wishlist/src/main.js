@@ -618,29 +618,35 @@ function toggleBought(id, btn) {
   if (flying) return;
   const it = state.items.find((i) => i.id === id);
   const now = it.status !== 'bought';
-  state.items = state.items.map((i) => (i.id === id ? markBought(i, now) : i));
-  const finish = (burst) => {
-    if (now) {
-      justBought = id;
-      if (burst) confetti(burst.x, burst.y);
-      toast(`Conquistado: “${it.name}” 🏆`, { action: 'Desfazer', onAction: () => toggleBought(id, btn) });
-    }
-    flying = false;
-    commit();
-  };
   const fromEl = now && skyView() ? $(`#sky .star[data-id="${CSS.escape(id)}"]`) : null;
-  const dest = fromEl && layoutConstellation(listItems()).find((s) => s.id === id);
-  if (!dest) {
-    const r = btn.getBoundingClientRect();
-    finish(now ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
+  const from = fromEl && { x: +fromEl.dataset.x, y: +fromEl.dataset.y };
+  const r = btn.getBoundingClientRect();
+  const btnPt = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  state.items = state.items.map((i) => (i.id === id ? markBought(i, now) : i));
+  if (now) {
+    justBought = id;
+    toast(`Conquistado: “${it.name}” 🏆`, { action: 'Desfazer', onAction: () => toggleBought(id, btn) });
+  }
+  if (from) {
+    // O painel fecha para não tampar o voo; o estado já é salvo e desenhado antes da estrela cadente.
+    selectedId = null;
+  }
+  commit();
+  if (!now) return;
+  const cel = from && $(`#sky .cstar[data-id="${CSS.escape(id)}"]`);
+  if (!cel) {
+    if (!from) confetti(btnPt.x, btnPt.y);
     return;
   }
+  const dest = { x: +cel.dataset.x, y: +cel.dataset.y };
   flying = true;
-  // O painel fecha para não tampar o voo da estrela até a constelação.
-  selectedId = null;
-  $('#wish-panel').hidden = true;
-  const from = { x: +fromEl.dataset.x, y: +fromEl.dataset.y };
-  shootingStar($('#sky'), from, dest).then(() => finish(skyToScreen(dest)));
+  cel.style.visibility = 'hidden'; // aparece quando a estrela cadente pousa
+  shootingStar($('#sky'), from, dest).then(() => {
+    flying = false;
+    const el = $(`#sky .cstar[data-id="${CSS.escape(id)}"]`);
+    if (el) el.style.visibility = '';
+    confetti(...Object.values(skyToScreen(dest)));
+  });
 }
 
 function onCardAction(e) {

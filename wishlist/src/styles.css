@@ -183,6 +183,7 @@ h1.swap { animation: title-in .6s var(--ease-out); }
 
 .star, .cstar { cursor: pointer; outline: none; }
 .star .hit, .cstar .hit { fill: transparent; }
+.star .halo, .star .spike, .cstar .halo, .star .ring, .cstar .ring { pointer-events: none; }
 .star .twk, .cstar .twk { transform: scale(var(--boost, 1)); }
 .star .twk { animation: star-twinkle 6s ease-in-out infinite; animation-delay: var(--d, 0s); }
 @keyframes star-twinkle { 0%, 100% { opacity: 1; } 45% { opacity: .78; } 55% { opacity: .92; } }

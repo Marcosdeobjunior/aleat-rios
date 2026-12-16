@@ -154,7 +154,8 @@ const SHOTS = process.argv[2] || null;
     await page.locator('#sky .star').first().click();
     await page.waitForTimeout(200);
     await page.locator('#wish-panel [data-action="toggle"]').click();
-    await page.waitForTimeout(1300);
+    await page.waitForSelector('#sky .shoot', { state: 'detached' }).catch(() => {});
+    await page.waitForTimeout(100);
     if (await page.locator('#wish-panel').isVisible()) await page.locator('#wish-panel [data-panel-close]').click();
     await page.waitForTimeout(150);
   }
@@ -179,14 +180,34 @@ const SHOTS = process.argv[2] || null;
   await sp.locator('#sky .star').first().click();
   await sp.waitForTimeout(250);
   await sp.locator('#wish-panel [data-action="toggle"]').click();
-  await sp.waitForTimeout(350);
-  check(await sp.locator('#sky .shoot').count() === 1, 'cadente: .shoot não apareceu durante a animação');
-  check(await sp.locator('#sky .cstar').count() === 1, 'cadente: a constelação mudou antes do fim da animação');
+  await sp.waitForSelector('#sky .shoot').catch(() => fail('cadente: .shoot não apareceu durante a animação'));
+  check(await sp.locator('#sky .shoot').count() === 1, 'cadente: esperava exatamente 1 .shoot');
+  // O estado já está salvo e desenhado: o destino fica escondido até a estrela pousar.
+  check(await sp.locator('#sky .cstar').count() === 2, 'cadente: a constelação deveria já ter 2 estrelas durante o voo');
+  check(await sp.locator('#sky .star').count() === 2, 'cadente: esperava 2 .star durante o voo');
+  const hiddenDest = await sp.evaluate(() => [...document.querySelectorAll('#sky .cstar')].filter((e) => e.style.visibility === 'hidden').length);
+  check(hiddenDest === 1, `cadente: esperava 1 destino escondido durante o voo, veio ${hiddenDest}`);
+  const saved = await sp.evaluate(() => JSON.stringify(localStorage).includes('bought'));
+  check(saved, 'cadente: o estado não foi salvo antes do fim do voo');
   if (SHOTS) await sp.screenshot({ path: `${SHOTS}/sky-shooting.png` });
-  await sp.waitForTimeout(1000);
-  check(await sp.locator('#sky .shoot').count() === 0, 'cadente: .shoot não foi removido');
+  await sp.waitForSelector('#sky .shoot', { state: 'detached' });
   check(await sp.locator('#sky .cstar').count() === 2, 'cadente: a constelação não passou de 1 para 2 estrelas');
+  check(await sp.locator('#sky .cstar[style*="hidden"]').count() === 0, 'cadente: destino continua escondido depois do pouso');
   check(await sp.locator('#sky .star').count() === 2, 'cadente: esperava 2 .star depois de conquistar');
+
+  // Duplo clique durante o voo: a constelação cresce exatamente uma estrela.
+  await sp.locator('#sky .star').first().click();
+  await sp.waitForTimeout(250);
+  await sp.locator('#wish-panel [data-action="toggle"]').dblclick().catch(() => {});
+  await sp.waitForSelector('#sky .shoot', { state: 'detached' });
+  await sp.waitForFunction(() => document.querySelectorAll('#sky .cstar').length >= 3);
+  await sp.waitForTimeout(300);
+  check(await sp.locator('#sky .cstar').count() === 3, `cadente: duplo clique deveria dar 3 .cstar, veio ${await sp.locator('#sky .cstar').count()}`);
+
+  // Desfazer devolve a estrela ao céu.
+  await sp.locator('.toast [data-toast-action], .toast button').last().click().catch(() => fail('cadente: botão Desfazer não encontrado'));
+  await sp.waitForFunction(() => document.querySelectorAll('#sky .cstar').length === 2).catch(() => fail('cadente: Desfazer não tirou a estrela da constelação'));
+  check(await sp.locator('#sky .star').count() === 2, 'cadente: Desfazer não devolveu a estrela ao céu');
   await sctx.close();
 
   // ---------- Movimento reduzido ----------
@@ -218,7 +239,7 @@ const SHOTS = process.argv[2] || null;
   await rp.locator('#sky .star').first().click();
   await rp.waitForTimeout(200);
   await rp.locator('#wish-panel [data-action="toggle"]').click();
-  await rp.waitForTimeout(200);
+  await rp.waitForFunction(() => document.querySelectorAll('#sky .cstar').length === 2);
   check(await rp.locator('#sky .shoot').count() === 0, 'reduzido: apareceu estrela cadente');
   check(await rp.locator('#sky .cstar').count() === 2, 'reduzido: conquistar não atualizou a constelação na hora');
   await rctx.close();
